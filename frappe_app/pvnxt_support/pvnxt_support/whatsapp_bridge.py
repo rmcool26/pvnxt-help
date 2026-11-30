@@ -73,6 +73,9 @@ def _new_ticket(profile, message: str, portal: str | None):
     ticket_type = frappe.db.get_single_value("HD Settings", "default_ticket_type")
     if not ticket_type:
         frappe.throw(_("Set the default ticket type in Helpdesk settings before accepting WhatsApp requests."))
+    team = config.get("pvnxt_support_agent_group")
+    if not team or not frappe.db.exists("HD Team", team):
+        frappe.throw(_("Configure pvnxt_support_agent_group with an existing HD Team, such as Central Support."))
 
     # This is an intentionally non-deliverable identifier. WhatsApp replies are
     # sent through WA Message; email tracking is only available after the customer
@@ -93,7 +96,7 @@ def _new_ticket(profile, message: str, portal: str | None):
             "source": "Portal",
             "via_customer_portal": 1,
             "ticket_type": ticket_type,
-            "agent_group": config.get("pvnxt_support_agent_group") or None,
+            "agent_group": team,
             "pvnxt_source_channel": "WhatsApp",
             "pvnxt_whatsapp_profile": profile.name,
             "pvnxt_phone": profile.phone_number,
