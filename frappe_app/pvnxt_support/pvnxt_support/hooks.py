@@ -9,3 +9,6 @@ required_apps = ["helpdesk"]
 
 after_install = "pvnxt_support.install.after_install"
 after_migrate = "pvnxt_support.install.after_migrate"
+
+# PVNXT brand treatment for the Frappe desk/agent interface.
+app_include_css = "/assets/pvnxt_support/css/pvnxt_desk.css"
