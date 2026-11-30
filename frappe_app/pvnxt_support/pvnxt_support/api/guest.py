@@ -134,30 +134,31 @@ def _guest_email(session_token):
     return _email(data["email"])
 
 
+def _new_ticket_reference():
+    year = now_datetime().year
+    for _ in range(10):
+        reference = "PV-{0}-{1}".format(year, secrets.token_hex(4).upper())
+        if not frappe.db.exists("HD Ticket", {"pvnxt_public_reference": reference}):
+            return reference
+    frappe.throw(_("Could not allocate a ticket reference. Please retry."), frappe.ValidationError)
+
+
 def _ticket_reference(doc):
-    year = doc.creation.year if getattr(doc, "creation", None) else now_datetime().year
-    return "PV-{0}-{1}".format(year, doc.name)
-
-
-def _ticket_name_from_reference(reference):
-    reference = _text(reference, 60)
-    match = re.fullmatch(r"PV-(20\d{2})-([A-Za-z0-9-]{1,30})", reference)
-    if not match:
-        frappe.throw(_("Invalid ticket reference."), frappe.ValidationError)
-    return match.group(2)
+    return doc.get("pvnxt_public_reference") or ""
 
 
 def _ticket_for_email(reference, email):
-    name = _ticket_name_from_reference(reference)
-    record = frappe.db.get_value(
+    reference = _text(reference, 40).upper()
+    if not re.fullmatch(r"PV-20\d{2}-[A-F0-9]{8}", reference):
+        frappe.throw(_("Invalid ticket reference."), frappe.ValidationError)
+    name = frappe.db.get_value(
         "HD Ticket",
-        {"name": name, "raised_by": email},
-        ["name", "subject", "status", "creation", "modified", "pvnxt_portal"],
-        as_dict=True,
+        {"pvnxt_public_reference": reference, "raised_by": email},
+        "name",
     )
-    if not record:
+    if not name:
         frappe.throw(_("Request not found for this verified email."), frappe.PermissionError)
-    return frappe.get_doc("HD Ticket", record.name)
+    return frappe.get_doc("HD Ticket", name)
 
 
 def _plain_text(value):
@@ -218,8 +219,10 @@ def create_ticket(
 
     default_type = frappe.db.get_single_value("HD Settings", "default_ticket_type")
     team = (frappe.local.conf or {}).get("pvnxt_support_agent_group")
+    reference = _new_ticket_reference()
     ticket_data = {
         "doctype": "HD Ticket",
+        "pvnxt_public_reference": reference,
         "subject": subject,
         "description": html.escape(description).replace("\n", "<br>"),
         "raised_by": email,
@@ -325,7 +328,7 @@ def verify_access_code(email=None, code=None):
     tickets = frappe.get_all(
         "HD Ticket",
         filters={"raised_by": email},
-        fields=["name", "subject", "status", "creation", "modified", "pvnxt_portal"],
+        fields=["pvnxt_public_reference", "subject", "status", "creation", "modified", "pvnxt_portal"],
         order_by="modified desc",
         limit_page_length=MAX_TICKETS_PER_EMAIL,
         ignore_permissions=True,
@@ -333,7 +336,7 @@ def verify_access_code(email=None, code=None):
     safe_tickets = []
     for row in tickets:
         safe_tickets.append({
-            "reference": "PV-{0}-{1}".format(row.creation.year if row.creation else now_datetime().year, row.name),
+            "reference": row.pvnxt_public_reference,
             "subject": row.subject,
             "portal": row.pvnxt_portal or "",
             "status": row.status or "Open",
@@ -349,7 +352,7 @@ def list_my_tickets(guest_session=None):
     rows = frappe.get_all(
         "HD Ticket",
         filters={"raised_by": email},
-        fields=["name", "subject", "status", "creation", "modified", "pvnxt_portal"],
+        fields=["pvnxt_public_reference", "subject", "status", "creation", "modified", "pvnxt_portal"],
         order_by="modified desc",
         limit_page_length=MAX_TICKETS_PER_EMAIL,
         ignore_permissions=True,
@@ -357,7 +360,7 @@ def list_my_tickets(guest_session=None):
     return {
         "tickets": [
             {
-                "reference": "PV-{0}-{1}".format(row.creation.year if row.creation else now_datetime().year, row.name),
+                "reference": row.pvnxt_public_reference,
                 "subject": row.subject,
                 "portal": row.pvnxt_portal or "",
                 "status": row.status or "Open",
