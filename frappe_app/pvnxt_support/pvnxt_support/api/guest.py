@@ -14,7 +14,7 @@ from datetime import datetime
 
 import frappe
 from frappe import _
-from frappe.utils import get_url, now_datetime
+from frappe.utils import now_datetime
 
 PORTALS = {
     "studio": "Studio",
@@ -53,7 +53,7 @@ OTP_RESEND_SECONDS = 60
 SESSION_TTL_SECONDS = 7 * 24 * 60 * 60
 MAX_OTP_ATTEMPTS = 5
 MAX_TICKETS_PER_EMAIL = 100
-EMAIL_RE = re.compile(r"^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 
 def _assert_gateway():
@@ -66,7 +66,7 @@ def _assert_gateway():
 
 def _text(value, limit):
     value = str(value or "")
-    value = "".join(ch for ch in value if ch >= " " or ch in "\\n\\t")
+    value = "".join(ch for ch in value if ch >= " " or ch in "\n\t")
     return value.strip()[:limit]
 
 
@@ -82,7 +82,7 @@ def _rate_limit(key, limit, seconds):
     count_key = "pvnxt_support_rate:" + hashlib.sha256(key.encode("utf-8")).hexdigest()
     count = int(cache.get_value(count_key) or 0)
     if count >= limit:
-        frappe.throw(_("Too many requests. Please try again later."), frappe.RateLimitExceededError)
+        frappe.throw(_("Too many requests. Please try again later."), frappe.ValidationError)
     cache.set_value(count_key, count + 1, expires_in_sec=seconds)
 
 
@@ -141,7 +141,7 @@ def _ticket_reference(doc):
 
 def _ticket_name_from_reference(reference):
     reference = _text(reference, 60)
-    match = re.fullmatch(r"PV-(20\\d{2})-([A-Za-z0-9-]{1,30})", reference)
+    match = re.fullmatch(r"PV-(20\d{2})-([A-Za-z0-9-]{1,30})", reference)
     if not match:
         frappe.throw(_("Invalid ticket reference."), frappe.ValidationError)
     return match.group(2)
@@ -156,16 +156,16 @@ def _ticket_for_email(reference, email):
         as_dict=True,
     )
     if not record:
-        frappe.throw(_("Request not found for this verified email."), frappe.DoesNotExistError)
+        frappe.throw(_("Request not found for this verified email."), frappe.PermissionError)
     return frappe.get_doc("HD Ticket", record.name)
 
 
 def _plain_text(value):
-    value = re.sub(r"<(script|style)[^>]*>.*?</\\1>", " ", str(value or ""), flags=re.I | re.S)
-    value = re.sub(r"<br\\s*/?>|</p>|</div>|</li>", "\\n", value, flags=re.I)
+    value = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", str(value or ""), flags=re.I | re.S)
+    value = re.sub(r"<br\s*/?>|</p>|</div>|</li>", "\\n", value, flags=re.I)
     value = re.sub(r"<[^>]+>", " ", value)
     value = html.unescape(value)
-    return re.sub(r"[ \\t]+", " ", value).strip()
+    return re.sub(r"[ \t]+", " ", value).strip()
 
 
 def _ticket_summary(doc):
@@ -221,7 +221,7 @@ def create_ticket(
     ticket_data = {
         "doctype": "HD Ticket",
         "subject": subject,
-        "description": html.escape(description).replace("\\n", "<br>"),
+        "description": html.escape(description).replace("\n", "<br>"),
         "raised_by": email,
         "source": "Portal",
         "ticket_type": default_type,
@@ -248,7 +248,7 @@ def create_ticket(
                 "<b>Portal:</b> " + html.escape(PORTALS[portal]) + "<br>"
                 "<b>Subject:</b> " + html.escape(subject) + "</p>"
                 "<p>To view updates or reply, open <a href='"
-                + get_url("https://help.pvnxt.com/requests.html")
+                + "https://help.pvnxt.com/requests.html"
                 + "'>PVNXT Help – Track requests</a> and verify this email address.</p>"
                 "<p>PVNXT Support</p>"
             ),
@@ -296,7 +296,7 @@ def verify_access_code(email=None, code=None):
     _assert_gateway()
     email = _email(email)
     code = _text(code, 8)
-    if not re.fullmatch(r"\\d{6}", code):
+    if not re.fullmatch(r"\d{6}", code):
         frappe.throw(_("Enter the six-digit verification code."), frappe.ValidationError)
     _rate_limit("otp-verify-ip:" + _ip(), 15, 60)
 
