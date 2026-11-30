@@ -199,6 +199,7 @@ def on_message_submit(message_doc, method=None):
 
     body = _safe_message(message_doc)
     portal_choice = _portal_only(body)
+    prefixed_portal, prefixed_issue = _portal_message(body)
     ticket = _find_active_ticket(profile.name)
 
     if ticket and _capture_email_for_ticket(ticket, profile, body):
@@ -212,18 +213,21 @@ def on_message_submit(message_doc, method=None):
         )
         return
 
-    if ticket and not ticket.get("pvnxt_portal") and portal_choice:
-        ticket.db_set("pvnxt_portal", portal_choice)
-        ticket.db_set("subject", f"WhatsApp support — {portal_choice}")
-        _add_communication(ticket, body, "Received", profile.phone_number)
+    selected_portal = prefixed_portal or portal_choice
+    if ticket and not ticket.get("pvnxt_portal") and selected_portal:
+        ticket.db_set("pvnxt_portal", selected_portal)
+        ticket.db_set("subject", f"WhatsApp support — {selected_portal}")
+        # Preserve the issue text when a customer replies with "Studio: …"
+        # instead of sending the portal name as a separate message.
+        _add_communication(ticket, prefixed_issue if prefixed_portal and prefixed_issue else body, "Received", profile.phone_number)
         message_doc.db_set("reference_doctype", "HD Ticket", update_modified=False)
         message_doc.db_set("reference_docname", ticket.name, update_modified=False)
-        _send_whatsapp(
-            profile,
-            message_doc.whatsapp_account,
-            f"Thanks. I’ve linked request {_ticket_reference(ticket)} to {portal_choice}. Please send the issue details here.",
-            ticket,
+        acknowledgement = (
+            f"Thanks. I’ve linked request {_ticket_reference(ticket)} to {selected_portal} and added your issue details. Our support team will reply here."
+            if prefixed_portal and prefixed_issue
+            else f"Thanks. I’ve linked request {_ticket_reference(ticket)} to {selected_portal}. Please send the issue details here."
         )
+        _send_whatsapp(profile, message_doc.whatsapp_account, acknowledgement, ticket)
         return
 
     if not ticket:
