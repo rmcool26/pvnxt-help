@@ -407,10 +407,24 @@ def get_ticket(guest_session=None, reference=None):
         ignore_permissions=True,
     )
     messages = []
+    # The first customer message is stored on HD Ticket.description, not
+    # necessarily as a Communication. Include it so a newly opened request
+    # never looks like an empty conversation.
+    initial_message = _plain_text(doc.description)
+    communication_texts = {_plain_text(item.content) for item in communications}
+    if initial_message and initial_message not in communication_texts:
+        messages.append({
+            "author": "You",
+            "message": initial_message,
+            "created_at": str(doc.creation or ""),
+        })
     for item in communications:
+        message_text = _plain_text(item.content)
+        if not message_text:
+            continue
         messages.append({
             "author": "Support" if item.sent_or_received == "Sent" else "You",
-            "message": _plain_text(item.content),
+            "message": message_text,
             "created_at": str(item.creation or ""),
         })
     return {
