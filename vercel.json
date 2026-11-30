@@ -16,6 +16,9 @@
     "api/chat.js": {
       "includeFiles": "js/data.js",
       "maxDuration": 20
+    },
+    "api/support.js": {
+      "maxDuration": 20
     }
   }
 }
