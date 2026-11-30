@@ -6,7 +6,6 @@ import re
 
 import frappe
 from frappe import _
-from frappe.utils import now_datetime
 from helpdesk.utils import is_agent
 
 PORTALS = {
@@ -127,23 +126,6 @@ def _add_communication(ticket, message: str, direction: str, sender: str):
     communication.insert(ignore_permissions=True)
 
 
-def _link_message(message_doc, ticket, body: str, direction: str):
-    message_doc.db_set("reference_doctype", "HD Ticket", update_modified=False)
-    message_doc.db_set("reference_docname", ticket.name, update_modified=False)
-    if direction == "Incoming":
-        # The first inbound message is already copied to Communication by
-        # HD Ticket.after_insert from the ticket description.
-        if not message_doc.get("pvnxt_communication_created"):
-            _add_communication(
-                ticket,
-                body,
-                "Received",
-                (frappe.get_cached_doc("WA Profile", message_doc.to).phone_number or "WhatsApp customer"),
-            )
-    else:
-        _add_communication(ticket, body, "Sent", frappe.session.user)
-
-
 def _send_whatsapp(profile, account, message: str, ticket):
     outgoing = frappe.get_doc(
         {
@@ -162,7 +144,7 @@ def _send_whatsapp(profile, account, message: str, ticket):
     return outgoing
 
 
-def on_message_insert(message_doc, method=None):
+def on_message_submit(message_doc, method=None):
     """Link incoming and outgoing WA Message records to their HD Ticket."""
     if message_doc.get("reference_doctype") == "HD Ticket" and message_doc.get("reference_docname"):
         ticket = frappe.get_doc("HD Ticket", message_doc.reference_docname)
