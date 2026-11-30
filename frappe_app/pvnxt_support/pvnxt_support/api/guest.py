@@ -78,12 +78,17 @@ def _email(value):
 
 
 def _rate_limit(key, limit, seconds):
+    """Atomic fixed-window rate limiter backed by Redis."""
     cache = frappe.cache()
-    count_key = "pvnxt_support_rate:" + hashlib.sha256(key.encode("utf-8")).hexdigest()
-    count = int(cache.get_value(count_key) or 0)
-    if count >= limit:
+    bucket = int(time.time() // seconds)
+    count_key = "pvnxt_support_rate:" + hashlib.sha256(
+        (key + ":" + str(bucket)).encode("utf-8")
+    ).hexdigest()
+    count = cache.incr(count_key)
+    if count == 1:
+        cache.expire(count_key, seconds + 2)
+    if int(count) > limit:
         frappe.throw(_("Too many requests. Please try again later."), frappe.ValidationError)
-    cache.set_value(count_key, count + 1, expires_in_sec=seconds)
 
 
 def _ip():
