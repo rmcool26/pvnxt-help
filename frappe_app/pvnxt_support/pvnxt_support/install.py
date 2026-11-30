@@ -100,6 +100,18 @@ def _ensure_ticket_fields():
             },
         ]
     }
+    if frappe.db.exists("DocType", "WA Profile"):
+        fields["HD Ticket"].append(
+            {
+                "fieldname": "pvnxt_whatsapp_profile",
+                "label": "PVNXT WhatsApp Profile",
+                "fieldtype": "Link",
+                "options": "WA Profile",
+                "insert_after": "pvnxt_phone",
+                "in_standard_filter": 1,
+                "description": "WhatsApp contact profile linked to this request.",
+            }
+        )
     create_custom_fields(fields, update=True)
 
 
