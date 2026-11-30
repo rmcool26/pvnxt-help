@@ -365,6 +365,7 @@ def verify_access_code(email=None, code=None):
 def list_my_tickets(guest_session=None):
     _assert_gateway()
     email = _guest_email(guest_session)
+    _rate_limit("ticket-list:" + email, 60, 60)
     rows = frappe.get_all(
         "HD Ticket",
         filters={"raised_by": email},
@@ -391,6 +392,7 @@ def list_my_tickets(guest_session=None):
 def get_ticket(guest_session=None, reference=None):
     _assert_gateway()
     email = _guest_email(guest_session)
+    _rate_limit("ticket-detail:" + email, 60, 60)
     doc = _ticket_for_email(reference, email)
     communications = frappe.get_all(
         "Communication",
@@ -427,6 +429,7 @@ def get_ticket(guest_session=None, reference=None):
 def add_reply(guest_session=None, reference=None, message=None):
     _assert_gateway()
     email = _guest_email(guest_session)
+    _rate_limit("ticket-reply:" + email, 10, 60)
     doc = _ticket_for_email(reference, email)
     message = _text(message, 4000)
     if not message:
