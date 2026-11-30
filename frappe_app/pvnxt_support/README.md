@@ -85,7 +85,7 @@ For a Vercel preview deployment, add that exact preview origin to
 - HD Ticket metadata: public reference, portal, category, issue type, channel,
   project reference, platform, contact name and phone.
 - Random customer-facing ticket references in the form
-  \`PV-YYYY-XXXXXXXXXX\`; the underlying Helpdesk document ID is not exposed.
+  \`PV-YYYY-XXXXXXXXXXXXXXXX\`; the underlying Helpdesk document ID is not exposed.
 - Server-to-server guest API for create, email OTP, session verification,
   ticket list, ticket details, customer replies and logout.
 - OTPs are six digits, stored as hashes, expire after ten minutes, allow a
