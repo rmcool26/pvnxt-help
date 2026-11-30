@@ -39,6 +39,18 @@ def _ensure_ticket_fields():
                 "reqd": 1,
             },
             {
+                "fieldname": "pvnxt_contact_name",
+                "label": "PVNXT Contact Name",
+                "fieldtype": "Data",
+                "insert_after": "pvnxt_category",
+            },
+            {
+                "fieldname": "pvnxt_phone",
+                "label": "PVNXT Contact Phone",
+                "fieldtype": "Data",
+                "insert_after": "pvnxt_contact_name",
+            },
+            {
                 "fieldname": "pvnxt_issue_type",
                 "label": "PVNXT Issue Type",
                 "fieldtype": "Select",
@@ -62,6 +74,12 @@ def _ensure_ticket_fields():
                 "fieldtype": "Data",
                 "insert_after": "pvnxt_source_channel",
                 "in_standard_filter": 1,
+            },
+            {
+                "fieldname": "pvnxt_source_page",
+                "label": "PVNXT Source Page",
+                "fieldtype": "Data",
+                "insert_after": "pvnxt_project_reference",
             },
             {
                 "fieldname": "pvnxt_platform",
