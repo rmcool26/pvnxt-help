@@ -223,7 +223,11 @@ def create_ticket(
         frappe.throw(_("Choose a valid platform."), frappe.ValidationError)
 
     default_type = frappe.db.get_single_value("HD Settings", "default_ticket_type")
+    if not default_type:
+        frappe.throw(_("Set the default ticket type in Helpdesk settings before accepting requests."))
     team = (frappe.local.conf or {}).get("pvnxt_support_agent_group")
+    if not team or not frappe.db.exists("HD Team", team):
+        frappe.throw(_("Configure pvnxt_support_agent_group with an existing HD Team, such as Central Support."))
     reference = _new_ticket_reference()
     ticket_data = {
         "doctype": "HD Ticket",
@@ -322,10 +326,10 @@ def verify_access_code(email=None, code=None):
         frappe.cache().delete_value(key)
         frappe.throw(_("The code is invalid or has expired. Request a new code."), frappe.ValidationError)
     record["attempts"] = int(record.get("attempts", 0)) + 1
-    if record["attempts"] >= MAX_OTP_ATTEMPTS:
-        frappe.cache().delete_value(key)
-        frappe.throw(_("Too many attempts. Request a new code."), frappe.ValidationError)
     if not secrets.compare_digest(record.get("digest", ""), _code_digest(email, code)):
+        if record["attempts"] >= MAX_OTP_ATTEMPTS:
+            frappe.cache().delete_value(key)
+            frappe.throw(_("Too many attempts. Request a new code."), frappe.ValidationError)
         remaining = max(1, int(float(record.get("expires_at") or 0) - time.time()))
         _cache_set(key, record, remaining)
         frappe.throw(_("The code is invalid or has expired."), frappe.ValidationError)
