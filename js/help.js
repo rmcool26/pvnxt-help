@@ -710,8 +710,9 @@
         var ref = data.reference || data.ticket_reference || '';
         if (!ref) throw new Error('The support service did not return a ticket reference. Please contact support by email.');
         f.style.display = 'none';
-        document.getElementById('rq-success-copy').textContent =
-          'Your request has been added to the PVNXT support queue. We sent a confirmation to ' + d.email + '. Use the same email address to verify and track your request.';
+        document.getElementById('rq-success-copy').textContent = data.confirmation_sent === false
+          ? 'Your request was created, but we could not send an email confirmation to ' + d.email + '. Please contact ' + H.support.email + ' or WhatsApp and mention this reference.'
+          : 'Your request has been added to the PVNXT support queue. We sent a confirmation to ' + d.email + '. Use the same email address to verify and track your request.';
         document.getElementById('rq-reference').textContent = 'Ticket reference · ' + ref;
         document.getElementById('ok').classList.add('show');
         document.getElementById('ok').focus();
