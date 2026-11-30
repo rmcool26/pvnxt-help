@@ -41,9 +41,10 @@ function clean(value, max) {
   return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
 }
 function json(res, status, body) {
-  res.status(status).setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.status(status);
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
-  res.json(body);
+  return res.json(body);
 }
 function getBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -51,11 +52,6 @@ function getBody(req) {
     try { return JSON.parse(req.body); } catch (_) { return {}; }
   }
   return {};
-}
-function secureEqual(a, b) {
-  const aa = Buffer.from(String(a || ''));
-  const bb = Buffer.from(String(b || ''));
-  return aa.length === bb.length && crypto.timingSafeEqual(aa, bb);
 }
 function originAllowed(req) {
   const origin = req.headers.origin;
@@ -86,13 +82,13 @@ function payloadFor(action, body, session) {
       description: clean(body.description, 5000),
       project_reference: clean(body.project_reference, 100),
       platform: clean(body.platform, 24),
-      source_channel: clean(body.source_channel || 'web', 20).toLowerCase(),
+      source_channel: 'web', // public browser submissions cannot impersonate email/WhatsApp/AI
       source_page: clean(body.source_page, 300),
       website: clean(body.website, 200) // honeypot; must remain empty
     };
     if (!data.name || !EMAIL_RE.test(data.email) || !PORTALS.has(data.portal) ||
         !CATEGORIES.has(data.category) || !ISSUE_TYPES.has(data.issue_type) ||
-        !data.subject || !data.description || !CHANNELS.has(data.source_channel)) {
+        !data.subject || !data.description) {
       const error = new Error('Please check the required ticket details.');
       error.statusCode = 400;
       throw error;
@@ -222,8 +218,11 @@ module.exports = async function support(req, res) {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       const status = response.status >= 400 && response.status < 500 ? response.status : 502;
-      const safeMessage = result && result.message && typeof result.message === 'string'
-        ? clean(result.message, 240) : 'The support service could not complete this request.';
+      const safeMessage = status === 400
+        ? 'Please check the ticket details and try again.'
+        : status === 401 || status === 403
+          ? 'The support service could not authorise this request.'
+          : 'The support service could not complete this request.';
       return json(res, status, { error: safeMessage, request_id: requestId });
     }
 
