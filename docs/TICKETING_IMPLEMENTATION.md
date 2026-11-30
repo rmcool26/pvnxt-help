@@ -58,7 +58,7 @@ The gateway validates input, limits request body size, verifies Origin, uses HTT
 
 Location: \`frappe_app/pvnxt_support\`
 
-- Adds random public references: \`PV-YYYY-XXXXXXXXXX\`. Internal Frappe document IDs are not exposed to customers.
+- Adds random public references: \`PV-YYYY-XXXXXXXXXXXXXXXX\`. Internal Frappe document IDs are not exposed to customers.
 - Adds PVNXT portal, category, issue type, source channel, project reference, platform, customer name and phone fields.
 - Creates guest tickets, confirms by email, issues OTPs, establishes guest sessions, returns customer-visible messages and accepts customer replies.
 - Backfills public references to existing tickets in batches during migration.
