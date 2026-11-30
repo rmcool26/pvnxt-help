@@ -55,7 +55,7 @@ def _ensure_ticket_fields():
                 "label": "PVNXT Issue Type",
                 "fieldtype": "Select",
                 "options": "Question\nBug\nIncident\nRequest",
-                "insert_after": "pvnxt_category",
+                "insert_after": "pvnxt_phone",
                 "in_standard_filter": 1,
             },
             {
@@ -86,7 +86,7 @@ def _ensure_ticket_fields():
                 "label": "PVNXT Platform",
                 "fieldtype": "Select",
                 "options": "\nWeb browser\nAndroid\niOS\nNot sure",
-                "insert_after": "pvnxt_project_reference",
+                "insert_after": "pvnxt_source_page",
             },
         ]
     }
