@@ -48,11 +48,11 @@ The site uses only real screenshots from the portals (`assets/guides/`). There a
 
 `signin.html` is a demo. Rules for the real version: **no sign-up on help** (accounts are created in the portals) and **one email belongs to one portal**.
 Flow: email (or Google / Microsoft / Apple) → look up the account → show "Studio account" → password or one-time code → `my.html`.
-Until the pvNXT account API is connected, four test emails are recognised (`studio@`, `go@`, `connect@`, `scada@demo.pvnxt.com`); any other email gets a labelled "Demo only" portal choice. Replace `R.signin` and `user()` in `js/help.js` with the real API, and send contact requests to a helpdesk instead of `mailto:`.
+Until the pvNXT account API is connected, four test emails are recognised (`studio@`, `go@`, `connect@`, `scada@demo.pvnxt.com`); any other email gets a labelled "Demo only" portal choice. Replace `R.signin` and `user()` in `js/help.js` with the real API. Guest support tickets are handled separately by `api/support.js` and the Frappe Helpdesk integration.
 
 ## “Ask us” assistant
 
-The chat button (every page except Contact and Sign in) answers from the guides.
+The chat button (every page except Contact, Sign in and Track requests) answers from the guides.
 - **Live AI answers:** `api/chat.js` is a Vercel function. In Vercel → Settings → Environment Variables add `ANTHROPIC_API_KEY` (and optionally `CHAT_MODEL`, default `claude-haiku-5-5`). It finds the 4 closest guides in `js/data.js` and the model answers only from them, in the visitor's language, with links to the guides. Basic per-minute rate limit included; add a stronger one (e.g. Vercel KV) before heavy use.
 - **Without a key** (or if the API fails) it falls back to a local answer: the best-matching guide's summary and first steps plus links.
 - Every answer offers WhatsApp, email and “Raise a request” (pre-filled with the question and assistant response; the customer confirms the ticket form).
