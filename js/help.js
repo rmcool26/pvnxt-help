@@ -695,7 +695,7 @@
         portal: field('portal').value, category: field('category').value, issue_type: field('issue_type').value,
         subject: field('subject').value.trim(), description: field('description').value.trim(),
         project_reference: field('project_reference').value.trim(), platform: field('platform').value,
-        source_channel: sourceChannel, source_page: location.pathname + location.search
+        source_channel: sourceChannel, source_page: location.pathname
       };
       fetch('/api/support', {
         method: 'POST', credentials: 'same-origin',
