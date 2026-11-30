@@ -123,6 +123,17 @@
       + '<div class="cx-p"><span>Talk to a person</span><a href="' + H.support.whatsapp + '" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:' + H.support.email + '">Email</a><a href="contact.html" id="cx-req">Raise a request</a></div>';
     document.body.appendChild(fab); document.body.appendChild(box);
     var body = box.querySelector('#cx-b'), q = box.querySelector('#cx-q'), req = box.querySelector('#cx-req'), busy = false;
+    var lastQuestion = '', lastAnswer = '';
+    function requestLink(question, answer) {
+      var pid = qs('p');
+      if (!pid && page === 'article') { var article = A(qs('a')); pid = article ? article.p : ''; }
+      var params = new URLSearchParams();
+      if (pid && P(pid)) params.set('portal', pid);
+      params.set('topic', question.slice(0, 120));
+      params.set('details', ('Question: ' + question + (answer ? '\n\nAssistant response: ' + answer : '')).slice(0, 3500));
+      params.set('channel', 'ai');
+      return 'contact.html?' + params.toString();
+    }
     function fmt(t) {
       t = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
       var lines = t.split(/\n+/), out = '', inList = false;
@@ -146,10 +157,11 @@
     }
     function ask(text) {
       text = (text || '').trim(); if (!text || busy) return;
+      lastQuestion = text; lastAnswer = '';
       busy = true; log.push({ r: 'u', t: text }); save(); render();
-      req.href = 'contact.html?topic=' + encodeURIComponent(text.slice(0, 80));
+      req.href = requestLink(lastQuestion, lastAnswer);
       var wait = document.createElement('div'); wait.className = 'cx-m bot cx-wait'; wait.innerHTML = '<p>Looking through the guides…</p>'; body.appendChild(wait); body.scrollTop = body.scrollHeight;
-      function done(ans) { busy = false; log.push({ r: 'b', t: ans.t, s: ans.s }); save(); render(); }
+      function done(ans) { busy = false; lastAnswer = ans.t || ''; req.href = requestLink(lastQuestion, lastAnswer); log.push({ r: 'b', t: ans.t, s: ans.s }); save(); render(); }
       if (location.protocol === 'file:' || !window.fetch) { setTimeout(function () { done(local(text)); }, 300); return; }
       var hist = log.slice(-7, -1).map(function (m) { return { role: m.r === 'u' ? 'user' : 'assistant', content: m.t }; });
       var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
@@ -620,6 +632,7 @@
   R.contact = function () {
     title('Contact support');
     var u = user(), pre = qs('portal') || '', topic = qs('topic') || '';
+    var details = qs('details') || '', sourceChannel = qs('channel') === 'ai' ? 'ai' : 'web';
     var portals = H.portals.filter(function (p) { return p.id !== 'apps'; });
     function ch(href, icon, t, sub, ext, cls) {
       return '<a class="ct-ch' + (cls ? ' ' + cls : '') + '" href="' + href + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '><span class="ct-i">' + ic(icon) + '</span><span><b>' + t + '</b><span>' + sub + '</span></span></a>';
@@ -636,7 +649,7 @@
       + '<label>Issue type<select name="issue_type" required><option value="">Choose issue type</option><option value="question">Question</option><option value="bug">Something is not working</option><option value="incident">Service incident</option><option value="request">Request</option></select></label></div>'
       + '<label>Subject<input name="subject" required maxlength="160" placeholder="Briefly describe the issue" value="' + esc(topic) + '"></label>'
       + '<div class="hint-arts" id="ha" hidden aria-live="polite"></div>'
-      + '<label>What happened?<textarea name="description" rows="5" required maxlength="5000" placeholder="What were you trying to do, what did you expect, and what happened instead?"></textarea></label>'
+      + '<label>What happened?<textarea name="description" rows="5" required maxlength="5000" placeholder="What were you trying to do, what did you expect, and what happened instead?">' + esc(details) + '</textarea></label>'
       + '<div class="two"><label>Project reference <span class="rq-opt">Optional</span><input name="project_reference" maxlength="100" placeholder="Project or plant ID"></label>'
       + '<label>Device <span class="rq-opt">Optional</span><select name="platform"><option value="">Choose a device</option><option value="web">Web browser</option><option value="android">Android</option><option value="ios">iOS</option><option value="unknown">Not sure</option></select></label></div>'
       + '<label class="rq-trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label>'
@@ -682,7 +695,7 @@
         portal: field('portal').value, category: field('category').value, issue_type: field('issue_type').value,
         subject: field('subject').value.trim(), description: field('description').value.trim(),
         project_reference: field('project_reference').value.trim(), platform: field('platform').value,
-        source_channel: 'web', source_page: location.pathname + location.search
+        source_channel: sourceChannel, source_page: location.pathname + location.search
       };
       fetch('/api/support', {
         method: 'POST', credentials: 'same-origin',
