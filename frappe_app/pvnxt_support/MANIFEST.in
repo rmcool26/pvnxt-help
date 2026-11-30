@@ -1,0 +1,3 @@
+include license.txt
+recursive-include pvnxt_support/public *
+include pvnxt_support/modules.txt

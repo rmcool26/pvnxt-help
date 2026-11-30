@@ -1,0 +1,31 @@
+/* PVNXT Helpdesk desk theme — restrained overrides; no structural UI changes. */
+:root {
+  --primary: #069fb1;
+  --primary-color: #069fb1;
+  --brand-color: #069fb1;
+  --text-color: #0b2a30;
+  --text-muted: #5b7176;
+  --border-color: #e3ecee;
+  --control-bg: #ffffff;
+}
+body, .page-container, .layout-main-section {
+  color: #0b2a30;
+}
+.btn-primary, .primary-action, .btn-primary:focus {
+  background: #069fb1;
+  border-color: #069fb1;
+}
+.btn-primary:hover, .primary-action:hover {
+  background: #047f8e;
+  border-color: #047f8e;
+}
+.form-control:focus, .input-with-feedback:focus {
+  border-color: #069fb1;
+  box-shadow: 0 0 0 2px rgba(6, 159, 177, .12);
+}
+a, .text-primary, .indicator-pill.blue {
+  color: #047f8e;
+}
+.navbar, .page-head {
+  border-color: #e3ecee;
+}
