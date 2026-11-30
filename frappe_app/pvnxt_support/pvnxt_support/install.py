@@ -108,6 +108,31 @@ def after_install():
     _ensure_ticket_fields()
 
 
+def _backfill_existing_tickets():
+    rows = frappe.db.sql(
+        """
+        SELECT name, source
+        FROM `tabHD Ticket`
+        WHERE IFNULL(pvnxt_public_reference, '') = ''
+        LIMIT 10000
+        """,
+        as_dict=True,
+    )
+    from pvnxt_support.api.guest import _new_ticket_reference
+
+    for row in rows:
+        frappe.db.set_value(
+            "HD Ticket",
+            row.name,
+            {
+                "pvnxt_public_reference": _new_ticket_reference(),
+                "pvnxt_source_channel": "Email" if row.source == "Email" else "Web",
+            },
+            update_modified=False,
+        )
+
+
 def after_migrate():
     _ensure_gateway_role()
     _ensure_ticket_fields()
+    _backfill_existing_tickets()
