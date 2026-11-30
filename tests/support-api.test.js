@@ -65,7 +65,7 @@ async function run() {
     if (url.endsWith('get_ticket')) {
       return { ok: true, status: 200, json: async () => ({ message: { ticket: { reference: payload.reference } } }) };
     }
-    return { ok: true, status: 200, json: async () => ({ message: { reference: 'PV-2026-A1B2C3D4E5', created: true } }) };
+    return { ok: true, status: 200, json: async () => ({ message: { reference: 'PV-2026-A1B2C3D4E5F60718', created: true } }) };
   };
 
   try {
@@ -80,7 +80,7 @@ async function run() {
     res = response();
     await support(request('create', Object.assign({}, ticket, { source_channel: 'whatsapp' })), res);
     assert.equal(res.statusCode, 200, 'a valid guest web ticket must be forwarded');
-    assert.equal(res.body.reference, 'PV-2026-A1B2C3D4E5');
+    assert.equal(res.body.reference, 'PV-2026-A1B2C3D4E5F60718');
     assert.match(forwarded.options.headers.Authorization, /^token test-key:test-secret$/);
     assert.equal(JSON.parse(forwarded.options.body).source_channel, 'web', 'unknown browser channels must default to web');
     assert.equal(forwarded.options.redirect, 'error', 'upstream redirects must not be followed');
@@ -109,11 +109,11 @@ async function run() {
     assert.match(res.headers['set-cookie'], /Path=\/api\/support/);
 
     res = response();
-    await support(request('detail', { reference: 'PV-2026-A1B2C3D4E5' }, {
+    await support(request('detail', { reference: 'PV-2026-A1B2C3D4E5F60718' }, {
       headers: { cookie: 'pvnxt_guest_session=opaque-test-session' }
     }), res);
     assert.equal(res.statusCode, 200);
-    assert.equal(res.body.ticket.reference, 'PV-2026-A1B2C3D4E5');
+    assert.equal(res.body.ticket.reference, 'PV-2026-A1B2C3D4E5F60718');
 
     res = response();
     await support(request('logout', {}, {
