@@ -129,6 +129,34 @@ def _add_communication(ticket, message: str, direction: str, sender: str):
     communication.insert(ignore_permissions=True)
 
 
+
+def _capture_email_for_ticket(ticket, profile, body: str) -> bool:
+    match = EMAIL_CAPTURE_RE.match(body or "")
+    if not match:
+        return False
+    email = match.group(1).lower()
+    frappe.db.set_value("HD Ticket", ticket.name, "raised_by", email, update_modified=True)
+    try:
+        frappe.sendmail(
+            recipients=[email],
+            subject="PVNXT WhatsApp support request: " + _ticket_reference(ticket),
+            message=(
+                "<p>We linked your WhatsApp support conversation to this email address.</p>"
+                "<p><b>Ticket reference:</b> " + html.escape(_ticket_reference(ticket)) + "</p>"
+                "<p>To view updates or reply, open <a href='https://help.pvnxt.com/requests.html'>PVNXT Help – Track requests</a> "
+                "and verify this email address.</p>"
+            ),
+            reference_doctype="HD Ticket",
+            reference_name=ticket.name,
+        )
+    except Exception:
+        frappe.log_error(
+            title="PVNXT WhatsApp email-link confirmation failed",
+            message=_ticket_reference(ticket),
+        )
+    _add_communication(ticket, "Customer supplied an email address for ticket tracking.", "Received", profile.phone_number)
+    return True
+
 def _send_whatsapp(profile, account, message: str, ticket):
     outgoing = frappe.get_doc(
         {
@@ -165,6 +193,17 @@ def on_message_submit(message_doc, method=None):
     body = _safe_message(message_doc)
     portal_choice = _portal_only(body)
     ticket = _find_active_ticket(profile.name)
+
+    if ticket and _capture_email_for_ticket(ticket, profile, body):
+        message_doc.db_set("reference_doctype", "HD Ticket", update_modified=False)
+        message_doc.db_set("reference_docname", ticket.name, update_modified=False)
+        _send_whatsapp(
+            profile,
+            message_doc.whatsapp_account,
+            "Thanks. We’ve emailed a secure link to track this request. Open it and verify your email to view ticket updates.",
+            ticket,
+        )
+        return
 
     if ticket and not ticket.get("pvnxt_portal") and portal_choice:
         ticket.db_set("pvnxt_portal", portal_choice)
