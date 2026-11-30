@@ -17,5 +17,10 @@ app_include_css = "/assets/pvnxt_support/css/pvnxt_desk.css"
 doc_events = {
     "HD Ticket": {
         "before_insert": "pvnxt_support.events.before_ticket_insert",
-    }
+    },
+    "WA Message": {
+        "after_insert": "pvnxt_support.whatsapp_bridge.on_message_insert",
+    },
 }
+
+doctype_js = {"HD Ticket": "public/js/hd_ticket.js"}
