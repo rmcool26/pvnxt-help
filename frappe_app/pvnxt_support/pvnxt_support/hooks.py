@@ -1,0 +1,11 @@
+app_name = "pvnxt_support"
+app_title = "PVNXT Support"
+app_publisher = "Terranxt"
+app_description = "Guest ticketing integration for PVNXT Help"
+app_email = "support@terranxt.com"
+app_license = "MIT"
+
+required_apps = ["helpdesk"]
+
+after_install = "pvnxt_support.install.after_install"
+after_migrate = "pvnxt_support.install.after_migrate"
