@@ -1,0 +1,22 @@
+name: PVNXT support integration checks
+
+on:
+  pull_request:
+    branches:
+      - 011126-pvnxthelp
+  push:
+    branches:
+      - feature/pvnxt-ticketing-foundation
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse frontend and configuration
+        run: node tests/frontend-parse.test.js
+      - name: Test guest support API gateway
+        run: node tests/support-api.test.js
