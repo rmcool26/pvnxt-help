@@ -142,7 +142,7 @@ def _guest_email(session_token):
 def _new_ticket_reference():
     year = now_datetime().year
     for _ in range(10):
-        reference = "PV-{0}-{1}".format(year, secrets.token_hex(5).upper())
+        reference = "PV-{0}-{1}".format(year, secrets.token_hex(8).upper())
         if not frappe.db.exists("HD Ticket", {"pvnxt_public_reference": reference}):
             return reference
     frappe.throw(_("Could not allocate a ticket reference. Please retry."), frappe.ValidationError)
@@ -154,7 +154,7 @@ def _ticket_reference(doc):
 
 def _ticket_for_email(reference, email):
     reference = _text(reference, 40).upper()
-    if not re.fullmatch(r"PV-20\d{2}-[A-F0-9]{10}", reference):
+    if not re.fullmatch(r"PV-20\d{2}-[A-F0-9]{16}", reference):
         frappe.throw(_("Invalid ticket reference."), frappe.ValidationError)
     name = frappe.db.get_value(
         "HD Ticket",
