@@ -86,7 +86,13 @@ def _new_ticket(profile, message: str, portal: str | None):
     portal_name, issue = _portal_message(message)
     if portal_name:
         portal = portal_name
-    description = issue or message or "Customer started a support conversation on WhatsApp."
+    elif not portal and _portal_only(message):
+        portal = _portal_only(message)
+    description = issue or (
+        f"Customer selected {portal}. Awaiting issue details."
+        if portal and _portal_only(message)
+        else message
+    ) or "Customer started a support conversation on WhatsApp."
 
     doc = frappe.get_doc(
         {
@@ -224,13 +230,20 @@ def on_message_submit(message_doc, method=None):
         ticket = _new_ticket(profile, body, None)
         message_doc.db_set("reference_doctype", "HD Ticket", update_modified=False)
         message_doc.db_set("reference_docname", ticket.name, update_modified=False)
-        ack = (
-            f"We’ve received your request. Reference: {_ticket_reference(ticket)}. "
-            "To help us route it, reply with the PVNXT portal name: Studio, Go, Connect, SCADA, Atlas, Artha or Account. "
-            "You can then continue describing the issue here."
-            if not ticket.get("pvnxt_portal")
-            else f"We’ve received your {ticket.get('pvnxt_portal')} request. Reference: {_ticket_reference(ticket)}. Our support team will reply here."
-        )
+        email_linked = _capture_email_for_ticket(ticket, profile, body)
+        if email_linked:
+            ack = (
+                f"Thanks. We’ve linked request {_ticket_reference(ticket)} to your email. "
+                "Check your inbox for the secure tracking instructions."
+            )
+        elif not ticket.get("pvnxt_portal"):
+            ack = (
+                f"We’ve received your request. Reference: {_ticket_reference(ticket)}. "
+                "To help us route it, reply with the PVNXT portal name: Studio, Go, Connect, SCADA, Atlas, Artha or Account. "
+                "You can then continue describing the issue here."
+            )
+        else:
+            ack = f"We’ve received your {ticket.get('pvnxt_portal')} request. Reference: {_ticket_reference(ticket)}. Our support team will reply here."
         _send_whatsapp(profile, message_doc.whatsapp_account, ack, ticket)
         return
 
