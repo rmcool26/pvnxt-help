@@ -246,6 +246,11 @@ def on_message_submit(message_doc, method=None):
                 "To help us route it, reply with the PVNXT portal name: Studio, Go, Connect, SCADA, Atlas, Artha or Account. "
                 "You can then continue describing the issue here."
             )
+        elif portal_choice or (prefixed_portal and not prefixed_issue):
+            ack = (
+                f"Thanks. You selected {ticket.get('pvnxt_portal')}. "
+                "Please describe the issue or tell us what you need help with in your next message."
+            )
         else:
             ack = f"We’ve received your {ticket.get('pvnxt_portal')} request. Reference: {_ticket_reference(ticket)}. Our support team will reply here."
         _send_whatsapp(profile, message_doc.whatsapp_account, ack, ticket)
