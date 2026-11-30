@@ -149,7 +149,7 @@ def _ticket_reference(doc):
 
 def _ticket_for_email(reference, email):
     reference = _text(reference, 40).upper()
-    if not re.fullmatch(r"PV-20\d{2}-[A-F0-9]{8}", reference):
+    if not re.fullmatch(r"PV-20\d{2}-[A-F0-9]{10}", reference):
         frappe.throw(_("Invalid ticket reference."), frappe.ValidationError)
     name = frappe.db.get_value(
         "HD Ticket",
