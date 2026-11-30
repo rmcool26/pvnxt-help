@@ -18,6 +18,7 @@ PORTALS = {
     "account": "Account & Security",
 }
 PORTAL_RE = re.compile(r"^\s*(studio|go|connect|scada|atlas|artha|account)\s*[:\-]\s*(.*)$", re.I)
+EMAIL_CAPTURE_RE = re.compile(r"^\s*email\s*:\s*([^\s@]+@[^\s@]+\.[^\s@]+)\s*$", re.I)
 
 
 def _safe_message(doc) -> str:
