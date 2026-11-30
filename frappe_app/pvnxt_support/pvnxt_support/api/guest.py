@@ -162,7 +162,7 @@ def _ticket_for_email(reference, email):
 
 def _plain_text(value):
     value = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", str(value or ""), flags=re.I | re.S)
-    value = re.sub(r"<br\s*/?>|</p>|</div>|</li>", "\\n", value, flags=re.I)
+    value = re.sub(r"<br\s*/?>|</p>|</div>|</li>", "\n", value, flags=re.I)
     value = re.sub(r"<[^>]+>", " ", value)
     value = html.unescape(value)
     return re.sub(r"[ \t]+", " ", value).strip()
@@ -227,9 +227,11 @@ def create_ticket(
         "ticket_type": default_type,
         "agent_group": team or None,
         "pvnxt_portal": PORTALS[portal],
+        "pvnxt_contact_name": name,
+        "pvnxt_phone": _text(phone, 30),
         "pvnxt_category": CATEGORIES[category],
         "pvnxt_issue_type": ISSUE_TYPES[issue_type],
-        "pvnxt_source_channel": "AI" if source_channel == "ai" else "Web",
+        "pvnxt_source_channel": {"web": "Web", "email": "Email", "whatsapp": "WhatsApp", "ai": "AI"}.get(_text(source_channel, 20).lower(), "Web"),
         "pvnxt_project_reference": _text(project_reference, 100),
         "pvnxt_platform": PLATFORMS.get(platform, ""),
     }
@@ -418,7 +420,7 @@ def add_reply(guest_session=None, reference=None, message=None):
         # Communication sender and applies its reopen/notification behaviour.
         frappe.session.user = email
         doc.create_communication_via_contact(
-            html.escape(message).replace("\\n", "<br>"),
+            html.escape(message).replace("\n", "<br>"),
             new_ticket=False,
         )
     finally:
