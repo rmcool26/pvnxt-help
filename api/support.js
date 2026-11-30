@@ -67,7 +67,8 @@ function originAllowed(req) {
 function getSession(req) {
   const raw = String(req.headers.cookie || '');
   const match = raw.match(/(?:^|;\s*)pvnxt_guest_session=([^;]+)/);
-  return match ? decodeURIComponent(match[1]) : '';
+  if (!match) return '';
+  try { return decodeURIComponent(match[1]); } catch (_) { return ''; }
 }
 function payloadFor(action, body, session) {
   if (action === 'create') {
@@ -222,6 +223,12 @@ module.exports = async function support(req, res) {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
+      // Frappe uses PermissionError for an expired/missing guest session. Map
+      // it to a login-required response so the tracker can show email OTP again.
+      const exceptionType = String(result && result.exc_type || '').split('.').pop();
+      if (['list', 'detail', 'reply'].includes(action) && exceptionType === 'PermissionError') {
+        return json(res, 401, { error: 'Your support session has expired. Verify your email again.' });
+      }
       const status = response.status === 417 ? 400 : response.status >= 400 && response.status < 500 ? response.status : 502;
       const safeMessage = status === 400
         ? 'Please check the ticket details and try again.'
