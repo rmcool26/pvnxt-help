@@ -233,6 +233,7 @@ def create_ticket(
         "pvnxt_issue_type": ISSUE_TYPES[issue_type],
         "pvnxt_source_channel": {"web": "Web", "email": "Email", "whatsapp": "WhatsApp", "ai": "AI"}.get(_text(source_channel, 20).lower(), "Web"),
         "pvnxt_project_reference": _text(project_reference, 100),
+        "pvnxt_source_page": _text(source_page, 300),
         "pvnxt_platform": PLATFORMS.get(platform, ""),
     }
     doc = frappe.get_doc(ticket_data)
