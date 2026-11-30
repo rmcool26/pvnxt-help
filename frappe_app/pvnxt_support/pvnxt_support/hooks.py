@@ -19,7 +19,7 @@ doc_events = {
         "before_insert": "pvnxt_support.events.before_ticket_insert",
     },
     "WA Message": {
-        "after_insert": "pvnxt_support.whatsapp_bridge.on_message_insert",
+        "on_submit": "pvnxt_support.whatsapp_bridge.on_message_submit",
     },
 }
 
