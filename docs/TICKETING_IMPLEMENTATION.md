@@ -1,166 +1,202 @@
-# PVNXT ticketing implementation baseline
+# PVNXT ticket management implementation
 
-Status: implementation foundation / staging only  
-Customer portal: `help.pvnxt.com`  
-Agent workspace: `desk.pvnxt.com`  
-Existing website branch at time of work: `011126-pvnxthelp`  
-Implementation branch: `feature/pvnxt-ticketing-foundation`
+Status: feature branch / staging validation required  
+Customer portal: \`help.pvnxt.com\`  
+Agent workspace: \`desk.pvnxt.com\`  
+Production branch preserved: \`011126-pvnxthelp\`  
+Implementation branch: \`feature/pvnxt-ticketing-foundation\`
 
 ## Locked product decisions
 
-- Guest-first support for all PVNXT visitors and customers.
-- Portal is required: Studio, Go, Connect, SCADA, Atlas, Artha or Account & Security.
-- One central support queue; portal and category filters are used for triage.
-- Customer-facing support pages follow the existing PVNXT Help design tokens.
-- Frappe Helpdesk is the ticket engine, hosted on a separate company-managed Linux VPS.
-- Existing Vercel static help portal remains in place.
-- Channels: web form, email, WhatsApp and AI-assisted escalation.
-- No live production deployment or production-branch changes are part of this change.
-
-## Repository scope
-
-This repository contains the customer frontend and a Vercel API gateway. The Frappe custom app is a separate deployable component and must be created/installed on the self-hosted Frappe site before ticket creation is enabled.
+- All PVNXT customers and visitors can raise a request without registering.
+- Customers securely track requests using an email OTP; no customer account is required.
+- The product portal is captured for web/AI tickets: Studio, Go, Connect, SCADA, Atlas, Artha and Account & Security.
+- One central support queue handles all portals, using portal and category filters.
+- The current PVNXT Help portal remains on Vercel and retains its approved design system.
+- Frappe Helpdesk is self-hosted on a separate company-managed Linux VPS.
+- Channels: portal form, email, WhatsApp and AI-assisted handoff.
+- No production deployment, DNS change, VPS installation or live credential change is included in this branch.
 
 ## Architecture
 
-1. `help.pvnxt.com`: existing Vercel customer knowledge base, request form and guest request tracker.
-2. `api/support.js`: server-side allow-listed proxy. It holds the Frappe service credentials in Vercel environment variables; credentials never go to browser JavaScript.
-3. `pvnxt_support`: companion Frappe custom app. It implements guest ticket creation, email OTP, guest session lifecycle, ticket list/detail/reply, channel adapters and audit logging.
-4. Frappe Helpdesk: persistent tickets, agents, assignment, status, internal notes and SLA workflow.
-5. `desk.pvnxt.com`: Frappe agent/admin interface with PVNXT brand treatment.
+1. \`help.pvnxt.com\`: existing static help centre, guest ticket form and guest request tracker.
+2. \`api/support.js\`: Vercel server-side gateway with allow-listed actions. Frappe API credentials are server-only environment variables.
+3. \`frappe_app/pvnxt_support\`: companion Frappe app for guest APIs, OTP/session security, ticket metadata, WhatsApp bridge and admin UI customisation.
+4. Frappe Helpdesk v16: persistent ticket records, agent/customer conversations, assignments, statuses and SLA operations.
+5. Optional Frappe WhatsApp app: official Meta webhook, WA Account/Profile/Message handling. PVNXT links its message records to Helpdesk tickets.
+6. \`desk.pvnxt.com\`: branded Frappe agent/admin workspace.
+
+The Helpdesk \`develop\` branch currently tracks the Frappe 17 development line. Use Helpdesk \`version-16\` with Frappe Framework v16 for the proposed production line. Confirm the chosen container image/tag during staging deployment.
+
+## What is in this branch
+
+### PVNXT Help frontend
+
+- The Contact form submits to \`/api/support\`; it no longer opens a \`mailto:\` draft.
+- The form collects customer, portal, category, issue type, subject, description, optional project reference and platform.
+- AI assistant handoff pre-fills the question and assistant answer; the visitor must review and press **Send request**.
+- \`requests.html\` is a no-login tracker. It sends an email OTP, lists tickets for the verified email, shows customer-visible conversation messages and allows customer replies.
+- The API gateway uses an HttpOnly, Secure, SameSite=Lax session cookie scoped to \`/api/support\`.
+- Browser-originated tickets can only identify Web or AI. The browser cannot claim Email or WhatsApp as a trusted source channel.
+
+### Vercel API gateway
+
+File: \`api/support.js\`
+
+Allow-listed actions:
+- \`create\`
+- \`request_code\`
+- \`verify_code\`
+- \`list\`
+- \`detail\`
+- \`reply\`
+- \`logout\`
+
+The gateway validates input, limits request body size, verifies Origin, uses HTTPS for the Frappe upstream, refuses redirects, uses a timeout and does not expose upstream credentials to the browser.
+
+### Frappe companion app
+
+Location: \`frappe_app/pvnxt_support\`
+
+- Adds random public references: \`PV-YYYY-XXXXXXXXXX\`. Internal Frappe document IDs are not exposed to customers.
+- Adds PVNXT portal, category, issue type, source channel, project reference, platform, customer name and phone fields.
+- Creates guest tickets, confirms by email, issues OTPs, establishes guest sessions, returns customer-visible messages and accepts customer replies.
+- Backfills public references to existing tickets in batches during migration.
+- Generates public references for email-created tickets through a Helpdesk document hook.
+- Adds PVNXT colour overrides for the Frappe desk.
+- Creates tickets only when the default ticket type and configured Central Support team exist; otherwise it fails with a setup error.
 
 ## Guest security model
 
-- Ticket references are identifiers, not authorisation credentials.
-- Ticket history is only returned after email OTP verification.
-- The API gateway stores the resulting opaque guest session in an HttpOnly, Secure, SameSite=Lax cookie scoped to `/api/support`.
-- The Frappe app must store only a hash of the guest session token, enforce expiry/revocation, bind sessions to the verified email, and check ticket ownership on every request.
-- Verification codes must be generated with a cryptographically secure random generator, stored hashed, expire quickly (recommended 10 minutes), have attempt and resend limits, and be single-use.
-- Rate limiting must be enforced in the Frappe app using Redis (the Vercel in-memory limit is supplemental only).
-- Do not expose internal notes, staff-only fields, private files or customer data belonging to another email.
-- Attachments must be size/type checked, malware scanned where available, stored privately and served only after authorisation.
-- Add honeypot and server-side input validation; add CAPTCHA/Turnstile only if abuse levels warrant it.
-- Do not put email addresses, OTPs, access tokens or ticket contents in application logs.
+- A ticket reference is an identifier, not an authorisation secret.
+- A customer must verify control of the email address before listing, reading or replying to tickets.
+- OTPs are six digits, cryptographically generated, hashed with the site encryption key, single-use and expire after ten minutes.
+- A maximum of five OTP attempts is allowed; request and verification endpoints are rate limited by Redis counters.
+- Guest sessions are random opaque tokens. Only the SHA-256 digest is stored in Frappe cache, with a seven-day expiry.
+- The Vercel gateway sets the session in an HttpOnly, Secure, SameSite=Lax cookie. The token is never returned to frontend JavaScript.
+- Every ticket list/detail/reply call filters by the verified email. Internal notes and unrelated customer records are not returned.
+- Guest replies use Helpdesk's customer-reply method so its reopen and agent-notification behaviour is retained.
+- Attachments from the web form are not enabled yet. Do not expose a file input before private upload, file-type/size validation and malware scanning are implemented.
+- Do not log OTP values, guest tokens, email addresses or full ticket content.
 
 ## Vercel environment variables
 
-Configure in the Vercel project settings; never commit values:
+Set these in the Vercel project settings, never in Git:
 
-- `PVNXT_SUPPORT_API_URL=https://desk.pvnxt.com`
-- `PVNXT_SUPPORT_API_KEY=<least-privilege Frappe service-user key>`
-- `PVNXT_SUPPORT_API_SECRET=<matching secret>`
-- `PVNXT_HELP_ALLOWED_ORIGINS=https://help.pvnxt.com,https://pvnxt-help.vercel.app`
-- Optional: `PVNXT_SUPPORT_TIMEOUT_MS=12000`
+- \`PVNXT_SUPPORT_API_URL=https://desk.pvnxt.com\`
+- \`PVNXT_SUPPORT_API_KEY=<dedicated Frappe service-user API key>\`
+- \`PVNXT_SUPPORT_API_SECRET=<matching API secret>\`
+- \`PVNXT_HELP_ALLOWED_ORIGINS=https://help.pvnxt.com\`
+- Optional: \`PVNXT_SUPPORT_TIMEOUT_MS=12000\`
 
-The Frappe service account must have only the roles/permissions needed by the `pvnxt_support` methods. If the custom methods are restricted to a dedicated API role, grant that role only.
+For Vercel preview deployments, add the exact preview origin to the allow-list. Do not use a wildcard Origin.
 
-## Frappe custom app API contract
+## Frappe staging installation
 
-Implement whitelisted methods in `pvnxt_support.api.guest`:
+The app install guide is in \`frappe_app/pvnxt_support/README.md\`.
 
-| Method | Gateway action | Responsibility |
-|---|---|---|
-| `create_ticket` | `create` | Validate guest submission, create/find Contact, create HD Ticket, send receipt and email verification instructions |
-| `request_access_code` | `request_code` | Send email OTP for ticket lookup; do not reveal whether the email has tickets |
-| `verify_access_code` | `verify_code` | Validate OTP; create guest session; return safe ticket summaries and opaque session |
-| `list_my_tickets` | `list` | List only tickets owned by verified email |
-| `get_ticket` | `detail` | Return public fields and conversation only for ticket owned by session email |
-| `add_reply` | `reply` | Add customer-visible reply; never accept an internal-note flag from guest input |
+Prerequisites:
+- Frappe Framework v16 and Frappe Helpdesk v16 (\`version-16\` branch).
+- A Linux VPS with the Frappe production stack, TLS and backups.
+- Existing \`HD Team\` called Central Support (or update the site config).
+- A default Helpdesk ticket type and priority.
+- SMTP/IMAP mailbox access for support email.
 
-### Expected method response shapes
+Set protected site configuration:
 
-`create_ticket`:
-```json
-{ "reference": "PV-2026-00124", "created": true, "verification_sent": true }
-```
-
-`request_access_code`:
-```json
-{ "sent": true, "message": "If requests exist for this address, a verification code has been sent." }
-```
-
-`verify_access_code` (the gateway removes the session from the JSON response and puts it in an HttpOnly cookie):
-```json
+\`\`\`json
 {
-  "guest_session": "<opaque-random-session>",
-  "tickets": [
-    { "reference": "PV-2026-00124", "subject": "Unable to access Studio", "portal": "Studio", "status": "Open", "updated_at": "2026-11-30T10:30:00+05:30" }
-  ]
+  "pvnxt_support_agent_group": "Central Support"
 }
-```
+\`\`\`
 
-`list_my_tickets`:
-```json
-{ "tickets": [ { "reference": "PV-2026-00124", "subject": "Unable to access Studio", "portal": "Studio", "status": "Open", "updated_at": "2026-11-30T10:30:00+05:30" } ] }
-```
+Create a dedicated Frappe API service user with both:
+- \`PVNXT Support Gateway\`
+- \`Agent\` (active Helpdesk agent role)
 
-`get_ticket`:
-```json
-{
-  "ticket": {
-    "reference": "PV-2026-00124",
-    "subject": "Unable to access Studio",
-    "portal": "Studio",
-    "status": "In progress",
-    "created_at": "2026-11-30T10:00:00+05:30",
-    "messages": [ { "author": "Support", "message": "We are checking this.", "created_at": "2026-11-30T10:30:00+05:30" } ]
-  }
-}
-```
+Add the service user to Central Support and generate its API key/secret. The Agent role is required because Helpdesk's native insert rules otherwise replace a guest's \`raised_by\` address with the API user. Do not use Administrator API credentials.
 
-`add_reply`:
-```json
-{ "added": true }
-```
+Copy \`frappe_app/pvnxt_support\` into the bench \`apps/pvnxt_support\` directory, install it with pip, then run \`bench install-app\`, \`bench migrate\`, \`bench build\` and restart the bench. Use the detailed commands in the app README.
 
-The Frappe app should translate these stable public references to HD Ticket documents. Do not rely on sequential document names as public ticket references.
+## Channel configuration
 
-## Ticket fields
+### Portal form
+Implemented in Contact page → Vercel gateway → Frappe guest API. The customer confirms the form before the ticket is created. Ticket confirmation is sent to the supplied email.
 
-- portal: studio / go / connect / scada / atlas / artha / account
-- category: login_access / account / project / technical / payment / installation / plant_monitoring / feature_request / other
-- issue_type: question / bug / incident / request
-- source_channel: web / email / whatsapp / ai
-- project_reference, platform, customer contact, subject and description
-- priority and assigned agent remain staff-managed fields
+### Email
+Use Helpdesk's native incoming and outgoing email account configuration. Native incoming emails create tickets; the PVNXT hook assigns a public reference and marks the source channel Email. Test reply threading, sender parsing and SPF/DKIM/DMARC.
 
-Mobile OS (Android/iOS) is a platform attribute, not a separate business portal.
+### WhatsApp
+The companion app listens to the official Frappe WhatsApp \`WA Message\` DocType's \`on_submit\` event. Incoming messages create or update tickets and link WA Message records to the corresponding HD Ticket. Agents get a **Reply on WhatsApp** action.
 
-## Channel rollout
+Configuration requires:
+- Frappe WhatsApp app installed on the same compatible Frappe v16 site.
+- Meta Business App, WhatsApp Business Account, phone number and access token.
+- Verify token and App Secret configured in Frappe WhatsApp Settings.
+- Webhook URL \`https://desk.pvnxt.com/api/method/whatsapp.whatsapp.webhook.handler\`.
+- \`messages\` webhook subscription and a default WA Account.
 
-1. Web form and guest email verification first.
-2. Email-to-ticket and reply threading second.
-3. WhatsApp via Meta WhatsApp Business Cloud API and Frappe's WhatsApp integration; a bridge must create/append Helpdesk tickets and map wa_id to the correct contact/conversation.
-4. AI assistant escalates only after customer confirmation and sends a structured summary to the same create-ticket API.
+Customers can prefix a message with a portal, for example \`Studio: proposal is not loading\`. Otherwise, the bridge asks them to choose a portal. A customer can send \`email: name@example.com\` to link a real email, receive a tracking confirmation and use the guest tracker. WhatsApp-only conversations remain trackable in the linked WhatsApp thread and show a public reference to the customer.
 
-WhatsApp requires Meta Business onboarding, approved templates where applicable, webhook verification and may incur Meta messaging fees. AI usage has model/API costs.
+Meta messaging fees and approved-template/24-hour customer-service-window rules still apply.
 
-## Test and release gates
+### AI assistant
+Ask Us continues to answer only from the approved guide content. Its **Raise a request** link passes the customer's question and the assistant response to the Contact form. The visitor must review and confirm; the ticket is marked AI. No silent/background ticket creation occurs.
 
-- No secrets in Git, browser bundles or logs.
-- Guest can create a ticket without signing in.
-- OTP expiry, single use, attempt limits and resend limits work.
-- Session cookies are HttpOnly, Secure and SameSite=Lax.
-- An email cannot read another customer's tickets.
-- Customer replies cannot create internal notes.
-- Internal attachments/comments are never returned to guests.
-- Email replies thread to the correct ticket.
-- WhatsApp identity mapping is verified.
-- AI escalations require customer confirmation.
-- Keyboard, 390px mobile, RTL and language checks pass.
-- Backups are restored in a staging drill.
-- Legal review of AGPL-3.0 obligations is completed before deploying modified Helpdesk as a network service.
+## Ticket data
 
-## Staging checklist
+Portal values:
+- Studio
+- Go
+- Connect
+- SCADA
+- Atlas
+- Artha
+- Account & Security
 
-1. Deploy Frappe Helpdesk and install the companion `pvnxt_support` app on a non-production VPS/site.
-2. Create a least-privilege service user and API key.
-3. Implement the API contract above, then add the four Vercel environment variables.
-4. Deploy this branch to a Vercel preview environment and set `PVNXT_HELP_ALLOWED_ORIGINS` to that exact preview origin.
-5. Run end-to-end tests with internal test email addresses only.
-6. Review the Frappe admin theme/customisation surface before applying full PVNXT branding.
-7. Merge only after acceptance tests pass and business owners approve the production rollout.
+Categories:
+- Login and access
+- Account
+- Project
+- Technical issue
+- Payment and billing
+- Installation
+- Plant monitoring
+- Feature request
+- Other
 
-## Known boundary of this repository
+Issue types: Question, Bug, Incident, Request.  
+Platform: Web browser, Android, iOS, Not sure.  
+Source channel: Web, Email, WhatsApp, AI.
 
-The Vercel API is a secure gateway contract, not the Frappe ticket database itself. Until the companion Frappe app is installed and its methods are deployed, the gateway intentionally returns a setup message rather than pretending a request was submitted.
+Mobile OS is a platform field, not a separate PVNXT portal.
+
+## Automated checks
+
+GitHub Actions runs:
+- Frontend/config syntax checks.
+- Vercel support API tests with a mocked Frappe upstream (no live calls).
+- Python compile checks for the companion Frappe app.
+
+These checks do not replace staging integration tests against a real Frappe v16 site and Meta/SMTP credentials.
+
+## Staging acceptance gates
+
+- Guest can submit a ticket without an account.
+- Ticket receives a random public reference and email confirmation.
+- A visitor cannot list/read/reply to a ticket until email verification succeeds.
+- Expired, reused and brute-forced OTPs fail.
+- One email cannot access tickets belonging to another email.
+- Customer replies appear in the same Helpdesk ticket and internal notes remain private.
+- Email inbound and reply threading pass end-to-end tests.
+- WhatsApp inbound messages create/link tickets; agent replies are delivered and appended to the ticket conversation.
+- WhatsApp email capture enables OTP-based web tracking.
+- AI handoff pre-fills context and creates a ticket only after confirmation.
+- Admin workspace shows portal and channel filters and has the PVNXT brand overrides.
+- Keyboard navigation and mobile layout pass at 390px; RTL and translation are checked.
+- Backups and restore have been tested on staging.
+- AGPL-3.0 network-use obligations are reviewed before production.
+
+## Current deployment boundary
+
+The code is committed to a feature branch only. It has not been installed on a Terranxt VPS, connected to Meta/SMTP, or deployed to the production Vercel project. Until the Frappe app is installed and Vercel environment variables are configured, the public ticket form intentionally returns a setup message instead of pretending a ticket was created.
