@@ -18,6 +18,17 @@ def _ensure_ticket_fields():
     fields = {
         "HD Ticket": [
             {
+                "fieldname": "pvnxt_public_reference",
+                "label": "PVNXT Public Reference",
+                "fieldtype": "Data",
+                "insert_after": "subject",
+                "unique": 1,
+                "read_only": 1,
+                "in_list_view": 1,
+                "in_standard_filter": 1,
+                "description": "Random customer-facing reference. Do not use the internal ticket ID externally.",
+            },
+            {
                 "fieldname": "pvnxt_portal",
                 "label": "PVNXT Portal",
                 "fieldtype": "Select",
@@ -25,7 +36,6 @@ def _ensure_ticket_fields():
                 "insert_after": "ticket_type",
                 "in_list_view": 1,
                 "in_standard_filter": 1,
-                "reqd": 1,
                 "description": "PVNXT product portal associated with this request.",
             },
             {
@@ -36,7 +46,6 @@ def _ensure_ticket_fields():
                 "insert_after": "pvnxt_portal",
                 "in_list_view": 1,
                 "in_standard_filter": 1,
-                "reqd": 1,
             },
             {
                 "fieldname": "pvnxt_contact_name",
@@ -63,6 +72,7 @@ def _ensure_ticket_fields():
                 "label": "PVNXT Source Channel",
                 "fieldtype": "Select",
                 "options": "Web\nEmail\nWhatsApp\nAI",
+                "default": "Email",
                 "insert_after": "pvnxt_issue_type",
                 "in_list_view": 1,
                 "in_standard_filter": 1,
