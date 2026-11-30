@@ -98,6 +98,39 @@ async function run() {
     await support(request('list'), res);
     assert.equal(res.statusCode, 401, 'ticket list must require a guest session');
 
+    // Malformed cookie encoding should be treated as a missing session, not a 500.
+    res = response();
+    await support(request('list', {}, {
+      headers: { cookie: 'pvnxt_guest_session=%E0%A4%A' }
+    }), res);
+    assert.equal(res.statusCode, 401, 'malformed guest cookie must fall back to OTP verification');
+
+    // Frappe PermissionError on a protected tracker action means the guest
+    // session is no longer valid; return a clear re-verification response.
+    global.fetch = async () => ({
+      ok: false,
+      status: 403,
+      json: async () => ({ exc_type: 'PermissionError' })
+    });
+    res = response();
+    await support(request('list', {}, {
+      headers: { cookie: 'pvnxt_guest_session=expired-session' }
+    }), res);
+    assert.equal(res.statusCode, 401, 'expired session must return a login-required status');
+    assert.match(res.body.error, /Verify your email again/);
+
+    global.fetch = async (url, options) => {
+      forwarded = { url, options };
+      const payload = JSON.parse(options.body);
+      if (url.endsWith('verify_access_code')) {
+        return { ok: true, status: 200, json: async () => ({ message: { guest_session: 'opaque-test-session', tickets: [] } }) };
+      }
+      if (url.endsWith('get_ticket')) {
+        return { ok: true, status: 200, json: async () => ({ message: { ticket: { reference: payload.reference } } }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ message: { reference: 'PV-2026-A1B2C3D4E5F60718', created: true } }) };
+    };
+
     res = response();
     await support(request('verify_code', { email: 'guest@example.com', code: '123456' }), res);
     assert.equal(res.statusCode, 200);
