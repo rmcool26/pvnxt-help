@@ -17,7 +17,7 @@ new vm.Script(supportApi, { filename: 'api/support.js' });
 new vm.Script(data, { filename: 'js/data.js' });
 
 assert.match(help, /R\.requests = function/);
-assert.match(help, /fetch\('\\/api\\/support'/);
+assert.ok(help.includes("fetch('/api/support'"), 'contact and tracker call the support API');
 assert.match(help, /No account or sign-in is required/);
 assert.match(page, /data-page="requests"/);
 assert.equal(vercel.functions['api/support.js'].maxDuration, 20);
