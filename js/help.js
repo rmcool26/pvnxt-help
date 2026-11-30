@@ -200,13 +200,13 @@
       + '<li><a href="guides.html"' + navOn(['guides', 'article']) + '>Guides</a></li>'
       + '<li><a href="videos.html"' + navOn('videos') + '>Videos</a></li>'
       + '<li><a href="status.html"' + navOn('status') + '>Status</a></li>'
-      + '<li><a href="contact.html"' + navOn('contact') + '>Contact</a></li></ul></nav>'
+      + '<li><a href="requests.html"' + navOn('requests') + '>Track requests</a></li><li><a href="contact.html"' + navOn('contact') + '>Contact</a></li></ul></nav>'
       + '<div class="hx-r">' + hs
       + '<div class="has-dd hx-lang"><button type="button" aria-haspopup="true" aria-expanded="false" aria-label="Language: ' + LANGS.filter(function (l) { return l[0] === cur; })[0][1] + '">' + ic('globe') + '<span translate="no">' + LANGS.filter(function (l) { return l[0] === cur; })[0][2] + '</span></button><div class="dd dd-lang">' + langItems + '<p class="dd-note">Translated by Google. Steps and button names may differ from the portal.</p></div></div>'
       + '<div class="hx-acct">' + acct + '</div>'
       + '<button class="hx-burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mnav">' + ic('menu') + '</button></div></div>'
       + '<nav class="hx-m" id="mnav" aria-label="Menu">'
-      + '<a href="index.html"' + navOn('home') + '>Help home</a><a href="guides.html"' + navOn(['guides', 'article']) + '>Guides</a><a href="videos.html"' + navOn('videos') + '>Videos</a><a href="status.html"' + navOn('status') + '>Status</a><a href="contact.html"' + navOn('contact') + '>Contact</a>'
+      + '<a href="index.html"' + navOn('home') + '>Help home</a><a href="guides.html"' + navOn(['guides', 'article']) + '>Guides</a><a href="videos.html"' + navOn('videos') + '>Videos</a><a href="status.html"' + navOn('status') + '>Status</a><a href="requests.html"' + navOn('requests') + '>Track requests</a><a href="contact.html"' + navOn('contact') + '>Contact</a>'
       + '<span class="hx-mh">Portals</span><div class="hx-mp" translate="no">' + H.portals.map(function (p) { return '<a href="portal.html?p=' + p.id + '">' + esc(p.name) + '</a>'; }).join('') + '</div>'
       + '<span class="hx-mh">Language</span><div class="hx-ml">' + langItems + '</div>'
       + '<div class="hx-mu">' + (u ? '<a href="my.html">My help</a><button type="button" class="link" data-signout>Sign out</button>' : '<a class="btn" href="signin.html">Sign in</a>') + '</div></nav></header>';
@@ -215,7 +215,7 @@
     var f = '<footer class="ftr"><div class="wrap ftr-main"><div class="ftr-cols">'
       + '<div class="ftr-brand"><a class="logo" href="index.html"><img src="assets/logos/terranxt.png" alt="Terranxt"></a><p class="ftr-tag">Guides for Studio, Go, Connect, SCADA and Artha.</p><address>' + esc(H.support.hours) + '<br><a href="mailto:' + H.support.email + '">' + H.support.email + '</a><br>' + esc(H.support.reply) + '</address></div>'
       + '<div><h6>Portals</h6><ul>' + H.portals.slice(0, 6).map(function (p) { return '<li><a href="portal.html?p=' + p.id + '">' + esc(p.name) + '</a></li>'; }).join('') + '</ul></div>'
-      + '<div><h6>Help</h6><ul><li><a href="portal.html?p=account">Account &amp; security</a></li><li><a href="article.html?a=get-the-app">Get the app</a></li><li><a href="videos.html">Videos</a></li><li><a href="status.html">Status</a></li><li><a href="contact.html">Contact support</a></li></ul></div>'
+      + '<div><h6>Help</h6><ul><li><a href="portal.html?p=account">Account &amp; security</a></li><li><a href="article.html?a=get-the-app">Get the app</a></li><li><a href="videos.html">Videos</a></li><li><a href="status.html">Status</a></li><li><a href="contact.html">Contact support</a></li><li><a href="requests.html">Track requests</a></li></ul></div>'
       + '<div><h6>You</h6><ul>' + (user() ? '<li><a href="my.html">My help</a></li><li><a href="my.html#requests">My requests</a></li><li><a href="my.html#saved">Saved guides</a></li>' : '<li><a href="signin.html">Sign in</a></li>') + '</ul></div>'
       + '<div><h6>Terranxt</h6><ul><li><a href="' + H.support.site + '" target="_blank" rel="noopener">terranxt.com</a></li><li><a href="' + H.support.site + '/how-it-works.html" target="_blank" rel="noopener">How it works</a></li><li><a href="' + H.support.demo + '" target="_blank" rel="noopener">Request a demo</a></li><li><a href="' + H.support.site + '/privacy.html" target="_blank" rel="noopener">Privacy</a></li><li><a href="' + H.support.site + '/terms.html" target="_blank" rel="noopener">Terms</a></li></ul></div>'
       + '</div><div class="ftr-base"><span>© ' + new Date().getFullYear() + ' Terranxt Pvt Ltd. A pvNXT company. IIT Delhi–FITT incubated. Backed by Astongreens.</span><span>Screenshots are from the live portals. Personal details are blurred.</span></div></div></footer>';
@@ -618,48 +618,100 @@
   };
 
   R.contact = function () {
-    title('Contact support'); var u = user(), pre = qs('portal') || '', topic = qs('topic') || '';
-    function ch(href, icon, t, sub, ext, cls) { return '<a class="ct-ch' + (cls ? ' ' + cls : '') + '" href="' + href + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '><span class="ct-i">' + ic(icon) + '</span><span><b>' + t + '</b><span>' + sub + '</span></span></a>'; }
+    title('Contact support');
+    var u = user(), pre = qs('portal') || '', topic = qs('topic') || '';
+    var portals = H.portals.filter(function (p) { return p.id !== 'apps'; });
+    function ch(href, icon, t, sub, ext, cls) {
+      return '<a class="ct-ch' + (cls ? ' ' + cls : '') + '" href="' + href + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '><span class="ct-i">' + ic(icon) + '</span><span><b>' + t + '</b><span>' + sub + '</span></span></a>';
+    }
     set(
       '<div class="ptl ct">'
       + '<nav class="ptl-crumb" aria-label="Breadcrumb"><a href="index.html">Help</a><span aria-hidden="true">›</span><span aria-current="page">Contact</span></nav>'
       + '<div><h1>Contact support</h1><p class="ct-lead">Tell us what happened. ' + esc(H.support.reply) + '</p></div>'
       + '<div class="ct-g"><div class="ct-f"><form id="rq" novalidate>'
-      + '<div class="two"><label>Name<input name="name" required autocomplete="name" value="' + esc(u ? u.name || '' : '') + '"></label><label>Email<input name="email" type="email" required autocomplete="email" value="' + esc(u ? u.email : '') + '"></label></div>'
-      + '<div class="two"><label>Portal<select name="portal" required><option value="">Choose a portal</option>' + H.portals.map(function (p) { return '<option value="' + p.id + '"' + (pre === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></label><label>Topic<input name="topic" required placeholder="e.g. BOQ not updating" value="' + esc(topic) + '"></label></div>'
-      + '<div class="hint-arts" id="ha" hidden aria-live="polite"></div>'
-      + '<label>What happened?<textarea name="msg" rows="5" required placeholder="What you did, what you expected, what you saw. Include the project or plant name if you have one."></textarea></label>'
-      + '<p class="ferr" id="ferr" role="alert" hidden></p><div class="ct-send"><button class="btn" type="submit">Send request ' + arrow() + '</button><span class="note">Opens your email app, addressed to ' + H.support.email + '.</span></div></form>'
-      + '<div class="ok" id="ok" tabindex="-1">' + ic('circle-check') + '<h2>Your request is ready to send.</h2><p class="muted">Your email app opened with the details filled in. Press send and we’ll reply within one working day.</p><p class="muted" id="ok-mail"></p><div class="ct-send"><a class="btn" href="' + (u ? 'my.html#requests' : 'index.html') + '">' + (u ? 'View my requests' : 'Back to help') + '</a><button type="button" class="link" id="again">Raise another</button></div></div></div>'
-      + '<aside class="ct-side" aria-labelledby="ct-or"><h2 id="ct-or">Or reach us directly</h2>'
+      + '<div class="two"><label>Name<input name="name" required maxlength="120" autocomplete="name" value="' + esc(u ? u.name || '' : '') + '"></label><label>Email<input name="email" type="email" required maxlength="254" autocomplete="email" inputmode="email" value="' + esc(u ? u.email : '') + '"></label></div>'
+      + '<div class="two"><label>Phone <span class="rq-opt">Optional</span><input name="phone" type="tel" maxlength="30" autocomplete="tel" placeholder="+91"></label><label>PVNXT portal<select name="portal" required><option value="">Choose a portal</option>' + portals.map(function (p) { return '<option value="' + p.id + '"' + (pre === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></label></div>'
+      + '<div class="two"><label>Issue category<select name="category" required><option value="">Choose a category</option>'
+      + '<option value="login_access">Login and access</option><option value="account">Account</option><option value="project">Project</option><option value="technical">Technical issue</option><option value="payment">Payment and billing</option><option value="installation">Installation</option><option value="plant_monitoring">Plant monitoring</option><option value="feature_request">Feature request</option><option value="other">Other</option></select></label>'
+      + '<label>Issue type<select name="issue_type" required><option value="">Choose issue type</option><option value="question">Question</option><option value="bug">Something is not working</option><option value="incident">Service incident</option><option value="request">Request</option></select></label></div>'
+      + '<label>Subject<input name="subject" required maxlength="160" placeholder="Briefly describe the issue" value="' + esc(topic) + '"></label>'
+      + '<label>What happened?<textarea name="description" rows="5" required maxlength="5000" placeholder="What were you trying to do, what did you expect, and what happened instead?"></textarea></label>'
+      + '<div class="two"><label>Project reference <span class="rq-opt">Optional</span><input name="project_reference" maxlength="100" placeholder="Project or plant ID"></label>'
+      + '<label>Device <span class="rq-opt">Optional</span><select name="platform"><option value="">Choose a device</option><option value="web">Web browser</option><option value="android">Android</option><option value="ios">iOS</option><option value="unknown">Not sure</option></select></label></div>'
+      + '<label class="rq-trap" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label>'
+      + '<p class="rq-privacy">By sending this request, you agree that Terranxt may use these details to respond to your support query. Do not include passwords, OTPs or payment card details.</p>'
+      + '<p class="ferr" id="ferr" role="alert" hidden></p><div class="ct-send"><button class="btn" type="submit" id="rq-send">Send request ' + arrow() + '</button><span class="note">No account or sign-in is required.</span></div></form>'
+      + '<div class="ok rq-success" id="ok" tabindex="-1" aria-live="polite"><span class="rq-success-icon">' + ic('circle-check') + '</span><h2>Request received</h2><p class="muted" id="rq-success-copy"></p><div class="rq-reference" id="rq-reference"></div><div class="ct-send"><a class="btn" href="requests.html">Track requests</a><button type="button" class="link" id="again">Raise another</button></div></div></div>'
+      + '<aside class="ct-side" aria-labelledby="ct-or"><h2 id="ct-or">Other ways to reach us</h2>'
       + ch(H.support.whatsapp, 'message-circle', 'WhatsApp', esc(H.support.hours), true)
       + ch('mailto:' + H.support.email, 'mail', 'Email', H.support.email)
+      + ch('requests.html', 'ticket', 'Track a request', 'Verify your email to view updates', false)
       + ch('status.html', 'activity', 'Portal status', 'Check before you write', false, 'ct-x')
       + ch(H.support.demo, 'calendar', 'Book a live demo', 'A walkthrough for your team', true, 'ct-x')
       + '</aside></div></div>'
     );
     var f = document.getElementById('rq'), ha = document.getElementById('ha');
     function hints() {
-      var pid = f.portal.value, t = f.topic.value;
+      if (!ha) return;
+      var pid = f.portal.value, t = f.subject.value;
       var r = t.trim() ? search(t, pid || 'all').a.slice(0, 3) : (pid ? inPortal(pid).slice(0, 3) : []);
       if (!r.length) { ha.hidden = true; return; }
-      ha.innerHTML = '<b>These guides might answer it:</b>' + r.map(function (a) { return '<a href="article.html?a=' + a.id + '" target="_blank">' + ic('file-text') + esc(a.title) + '</a>'; }).join(''); ha.hidden = false; icons();
+      ha.innerHTML = '<b>These guides might answer it:</b>' + r.map(function (a) { return '<a href="article.html?a=' + a.id + '" target="_blank">' + ic('file-text') + esc(a.title) + '</a>'; }).join('');
+      ha.hidden = false; icons();
     }
-    f.portal.addEventListener('change', hints); f.topic.addEventListener('input', hints); hints();
+    f.portal.addEventListener('change', hints);
+    f.subject.addEventListener('input', hints);
     f.addEventListener('submit', function (e) {
-      e.preventDefault(); var err = document.getElementById('ferr'), bad = [];
-      ['name', 'email', 'portal', 'topic', 'msg'].forEach(function (k) { var el = f[k], v = el.value.trim(), ok = v && (k !== 'email' || /\S+@\S+\.\S+/.test(v)); el.setAttribute('aria-invalid', !ok); if (!ok) bad.push(el); });
-      if (bad.length) { err.textContent = 'Please fill in the highlighted fields.'; err.hidden = false; bad[0].focus(); return; }
+      e.preventDefault();
+      var err = document.getElementById('ferr'), bad = [];
+      ['name', 'email', 'portal', 'category', 'issue_type', 'subject', 'description'].forEach(function (k) {
+        var el = f.elements[k], v = el.value.trim();
+        var ok = !!v && (k !== 'email' || /^\S+@\S+\.\S+$/.test(v));
+        el.setAttribute('aria-invalid', ok ? 'false' : 'true');
+        if (!ok) bad.push(el);
+      });
+      if (bad.length) { err.textContent = 'Please check the highlighted fields.'; err.hidden = false; bad[0].focus(); return; }
+      if (f.website.value) return;
       err.hidden = true;
-      var d = { id: 'R' + Date.now().toString(36).toUpperCase().slice(-6), portal: f.portal.value, topic: f.topic.value.trim(), msg: f.msg.value.trim(), name: f.name.value.trim(), email: f.email.value.trim(), at: new Date().toISOString(), status: 'Sent' };
-      if (user()) { var rs = store.get('pvh_requests', []); rs.unshift(d); store.set('pvh_requests', rs); }
-      var subj = '[pvNXT Help] ' + P(d.portal).name + ': ' + d.topic + ' (' + d.id + ')';
-      var bodyT = d.msg + '\n\n---\nName: ' + d.name + '\nEmail: ' + d.email + '\nPortal: ' + P(d.portal).name + '\nRequest: ' + d.id;
-      var mail = 'mailto:' + H.support.email + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(bodyT);
-      document.getElementById('ok-mail').innerHTML = 'Didn’t open? <a href="' + mail + '">Open the email again</a>, or write to ' + H.support.email + ' and mention ' + d.id + '.';
-      f.style.display = 'none'; document.getElementById('ok').classList.add('show'); window.location.href = mail;
+      var btn = document.getElementById('rq-send'), old = btn.innerHTML;
+      btn.disabled = true; btn.textContent = 'Sending request…';
+      var d = {
+        name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(),
+        portal: f.portal.value, category: f.category.value, issue_type: f.issue_type.value,
+        subject: f.subject.value.trim(), description: f.description.value.trim(),
+        project_reference: f.project_reference.value.trim(), platform: f.platform.value,
+        source_channel: 'web', source_page: location.pathname + location.search
+      };
+      fetch('/api/support', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(Object.assign({ action: 'create' }, d))
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.error || 'Your request could not be sent. Please try again.');
+          return j;
+        });
+      }).then(function (data) {
+        var ref = data.reference || data.ticket_reference || '';
+        if (!ref) throw new Error('The support service did not return a ticket reference. Please contact support by email.');
+        f.style.display = 'none';
+        document.getElementById('rq-success-copy').textContent =
+          'Your request has been added to the PVNXT support queue. We sent a confirmation to ' + d.email + '. Use the same email address to verify and track your request.';
+        document.getElementById('rq-reference').textContent = 'Ticket reference · ' + ref;
+        document.getElementById('ok').classList.add('show');
+        document.getElementById('ok').focus();
+        try { sessionStorage.setItem('pvnxt_ticket_email', d.email); } catch (_) {}
+      }).catch(function (error) {
+        err.textContent = error.message || 'The support service is temporarily unavailable. Please try WhatsApp or email.';
+        err.hidden = false;
+      }).finally(function () {
+        btn.disabled = false; btn.innerHTML = old;
+      });
     });
-    document.getElementById('again').addEventListener('click', function () { f.reset(); f.style.display = ''; document.getElementById('ok').classList.remove('show'); hints(); });
+    document.getElementById('again').addEventListener('click', function () {
+      f.reset(); f.style.display = ''; document.getElementById('ok').classList.remove('show'); hints();
+    });
+    hints();
   };
 
   R.status = function () {
@@ -681,6 +733,112 @@
       + '<p class="st-foot">Atlas runs inside Studio and Connect, so it shares their status. Something isn’t working but shows no issue here? <a href="contact.html?topic=' + encodeURIComponent('Portal not working') + '">Tell us</a>.</p></div>');
   };
 
+
+  R.requests = function () {
+    title('Track requests');
+    var verified = false, currentReference = '', tickets = [];
+    function api(action, data) {
+      return fetch('/api/support', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(Object.assign({ action: action }, data || {}))
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.error || 'The support service is unavailable.');
+          return j;
+        });
+      });
+    }
+    function date(value) {
+      if (!value) return 'Recently updated';
+      var d = new Date(value);
+      return isNaN(d.getTime()) ? 'Recently updated' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+    function statusClass(s) {
+      s = String(s || '').toLowerCase();
+      return /resolved|closed/.test(s) ? 'ok' : /waiting/.test(s) ? 'wait' : 'open';
+    }
+    function shell(content) {
+      set('<div class="ptl rq-track"><nav class="ptl-crumb" aria-label="Breadcrumb"><a href="index.html">Help</a><span aria-hidden="true">›</span><span aria-current="page">Track requests</span></nav>'
+        + '<div class="rq-track-head"><div><h1>Track your requests</h1><p class="ct-lead">Enter your email to securely view support requests and replies. No account is needed.</p></div><a class="btn ghost" href="contact.html">Raise a request</a></div>'
+        + '<div id="rq-track-body">' + content + '</div></div>');
+    }
+    function verifyView(message) {
+      shell('<section class="rq-panel"><h2>Verify your email</h2><p>We’ll send a six-digit code to the email address used for your support requests.</p>'
+        + '<form id="rq-email-form" novalidate><label>Email address<input name="email" type="email" required maxlength="254" autocomplete="email" inputmode="email"></label>'
+        + '<p class="ferr" id="rq-track-error" role="alert"' + (message ? '' : ' hidden') + '>' + esc(message || '') + '</p>'
+        + '<button class="btn" type="submit" id="rq-code-send">Email me a code</button></form>'
+        + '<form id="rq-code-form" hidden novalidate><label>Six-digit code<input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>'
+        + '<p class="rq-muted" id="rq-code-note">The code expires after a short time. Check your inbox and spam folder.</p>'
+        + '<p class="ferr" id="rq-code-error" role="alert" hidden></p><div class="ct-send"><button class="btn" type="submit">Verify and view requests</button><button class="link" type="button" id="rq-resend">Send another code</button></div></form></section>');
+      var emailForm = document.getElementById('rq-email-form'), codeForm = document.getElementById('rq-code-form');
+      var emailField = emailForm.elements.email, codeEmail = '';
+      try { emailField.value = sessionStorage.getItem('pvnxt_ticket_email') || ''; } catch (_) {}
+      emailForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = emailField.value.trim().toLowerCase(), error = document.getElementById('rq-track-error'), btn = document.getElementById('rq-code-send');
+        if (!/^\S+@\S+\.\S+$/.test(email)) { error.textContent = 'Enter a valid email address.'; error.hidden = false; emailField.focus(); return; }
+        error.hidden = true; codeEmail = email; btn.disabled = true; btn.textContent = 'Sending…';
+        api('request_code', { email: email }).then(function (data) {
+          try { sessionStorage.setItem('pvnxt_ticket_email', email); } catch (_) {}
+          codeForm.hidden = false;
+          document.getElementById('rq-code-note').textContent = data.message || 'If requests exist for this address, a verification code has been sent.';
+          codeForm.elements.code.focus();
+        }).catch(function (error) {
+          document.getElementById('rq-track-error').textContent = error.message; document.getElementById('rq-track-error').hidden = false;
+        }).finally(function () { btn.disabled = false; btn.textContent = 'Email me a code'; });
+      });
+      codeForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var code = codeForm.elements.code.value.trim(), error = document.getElementById('rq-code-error');
+        if (!/^\d{6}$/.test(code)) { error.textContent = 'Enter the six-digit code.'; error.hidden = false; codeForm.elements.code.focus(); return; }
+        error.hidden = true;
+        api('verify_code', { email: codeEmail, code: code }).then(function (data) {
+          verified = true; tickets = Array.isArray(data.tickets) ? data.tickets : []; listView();
+        }).catch(function (error) { document.getElementById('rq-code-error').textContent = error.message; document.getElementById('rq-code-error').hidden = false; });
+      });
+      document.getElementById('rq-resend').addEventListener('click', function () { emailForm.requestSubmit(); });
+    }
+    function listView() {
+      var rows = tickets.map(function (t) {
+        return '<button type="button" class="rq-ticket-row" data-ticket="' + esc(t.reference) + '"><span class="rq-ticket-main"><b>' + esc(t.subject || 'Support request') + '</b><small>' + esc(t.reference) + ' · ' + esc(t.portal || '') + ' · Updated ' + esc(date(t.updated_at)) + '</small></span><span class="rq-status ' + statusClass(t.status) + '">' + esc(t.status || 'Open') + '</span>' + ic('chevron-right') + '</button>';
+      }).join('');
+      shell('<section class="rq-panel"><div class="rq-list-head"><div><h2>Your support requests</h2><p>' + tickets.length + (tickets.length === 1 ? ' request' : ' requests') + ' found for your verified email.</p></div><button class="link" type="button" id="rq-change-email">Use another email</button></div>'
+        + (rows ? '<div class="rq-ticket-list">' + rows + '</div>' : '<div class="rq-empty"><b>No requests found</b><p>There are no support requests associated with this email address.</p><a class="btn" href="contact.html">Raise a request</a></div>')
+        + '<p class="rq-muted">Ticket replies and status changes are shown here. Internal support notes are not visible.</p></section>');
+      [].forEach.call(document.querySelectorAll('[data-ticket]'), function (b) { b.addEventListener('click', function () { detailView(b.dataset.ticket); }); });
+      document.getElementById('rq-change-email').addEventListener('click', function () { verified = false; verifyView(''); });
+    }
+    function detailView(reference) {
+      currentReference = reference;
+      shell('<section class="rq-panel"><button class="link" type="button" id="rq-back">' + ic('arrow-left') + ' All requests</button><p class="rq-muted">Loading request…</p></section>');
+      document.getElementById('rq-back').addEventListener('click', listView);
+      api('detail', { reference: reference }).then(function (data) {
+        var t = data.ticket || data;
+        var messages = Array.isArray(t.messages) ? t.messages : [];
+        shell('<section class="rq-panel"><button class="link" type="button" id="rq-back">' + ic('arrow-left') + ' All requests</button>'
+          + '<div class="rq-detail-head"><div><span class="rq-reference-label">' + esc(t.reference || reference) + '</span><h2>' + esc(t.subject || 'Support request') + '</h2><p>' + esc(t.portal || '') + ' · Opened ' + esc(date(t.created_at)) + '</p></div><span class="rq-status ' + statusClass(t.status) + '">' + esc(t.status || 'Open') + '</span></div>'
+          + '<div class="rq-messages">' + messages.map(function (m) {
+            return '<article class="rq-message"><div><b>' + esc(m.author || 'Support') + '</b><time>' + esc(date(m.created_at)) + '</time></div><p>' + esc(m.message || '').replace(/\n/g, '<br>') + '</p></article>';
+          }).join('') + '</div>'
+          + (statusClass(t.status) === 'ok' ? '<p class="rq-muted">This request is marked as resolved or closed. Contact support to discuss a follow-up.</p>' : '<form id="rq-reply-form"><label>Reply to support<textarea name="message" rows="4" maxlength="4000" required placeholder="Add information or answer a question from support"></textarea></label><p class="ferr" id="rq-reply-error" role="alert" hidden></p><button class="btn" type="submit" id="rq-reply-send">Send reply</button></form>')
+          + '</section>');
+        document.getElementById('rq-back').addEventListener('click', listView);
+        var form = document.getElementById('rq-reply-form');
+        if (form) form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var message = form.elements.message.value.trim(), error = document.getElementById('rq-reply-error'), btn = document.getElementById('rq-reply-send');
+          if (!message) { error.textContent = 'Write a reply before sending.'; error.hidden = false; return; }
+          btn.disabled = true; btn.textContent = 'Sending…';
+          api('reply', { reference: currentReference, message: message }).then(function () { detailView(currentReference); })
+            .catch(function (e) { error.textContent = e.message; error.hidden = false; btn.disabled = false; btn.textContent = 'Send reply'; });
+        });
+      }).catch(function (error) { shell('<section class="rq-panel"><button class="link" type="button" id="rq-back">' + ic('arrow-left') + ' All requests</button><p class="ferr">' + esc(error.message) + '</p></section>'); document.getElementById('rq-back').addEventListener('click', listView); });
+    }
+    api('list', {}).then(function (data) {
+      verified = true; tickets = Array.isArray(data.tickets) ? data.tickets : []; listView();
+    }).catch(function () { verifyView(''); });
+  };
 
   R.signin = function () {
     title('Sign in'); var next = qs('next') || 'my.html';
