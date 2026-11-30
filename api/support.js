@@ -25,7 +25,8 @@ const METHODS = Object.freeze({
   verify_code: 'pvnxt_support.api.guest.verify_access_code',
   list: 'pvnxt_support.api.guest.list_my_tickets',
   detail: 'pvnxt_support.api.guest.get_ticket',
-  reply: 'pvnxt_support.api.guest.add_reply'
+  reply: 'pvnxt_support.api.guest.add_reply',
+  logout: 'pvnxt_support.api.guest.revoke_guest_session'
 });
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -35,7 +36,6 @@ const CATEGORIES = new Set([
   'installation', 'plant_monitoring', 'feature_request', 'other'
 ]);
 const ISSUE_TYPES = new Set(['question', 'bug', 'incident', 'request']);
-const CHANNELS = new Set(['web', 'email', 'whatsapp', 'ai']);
 
 function clean(value, max) {
   return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
@@ -141,6 +141,9 @@ function payloadFor(action, body, session) {
     }
     return { guest_session: session, reference, message };
   }
+  if (action === 'logout') {
+    return session ? { guest_session: session } : {};
+  }
   const error = new Error('Unsupported support action.');
   error.statusCode = 400; throw error;
 }
@@ -206,18 +209,20 @@ module.exports = async function support(req, res) {
   try {
     const response = await fetch(base + '/api/method/' + METHODS[action], {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
         'Authorization': 'token ' + key + ':' + secret,
-        'X-PVNXT-Request-ID': requestId
+        'X-PVNXT-Request-ID': requestId,
+        'X-PVNXT-Client-IP': ip
       },
       body: JSON.stringify(payload),
       signal: controller.signal
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const status = response.status >= 400 && response.status < 500 ? response.status : 502;
+      const status = response.status === 417 ? 400 : response.status >= 400 && response.status < 500 ? response.status : 502;
       const safeMessage = status === 400
         ? 'Please check the ticket details and try again.'
         : status === 401 || status === 403
@@ -227,6 +232,10 @@ module.exports = async function support(req, res) {
     }
 
     const message = result && result.message ? result.message : {};
+    if (action === 'logout') {
+      res.setHeader('Set-Cookie', 'pvnxt_guest_session=; Path=/api/support; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+      return json(res, 200, { logged_out: true });
+    }
     if (action === 'verify_code') {
       const session = clean(message.guest_session, 512);
       if (!session) return json(res, 502, { error: 'Email verification did not return a support session.' });
