@@ -18,5 +18,10 @@ jobs:
           node-version: 22
       - name: Parse frontend and configuration
         run: node tests/frontend-parse.test.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile companion Frappe app
+        run: python -m compileall -q frappe_app/pvnxt_support/pvnxt_support
       - name: Test guest support API gateway
         run: node tests/support-api.test.js
