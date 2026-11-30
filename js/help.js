@@ -849,9 +849,16 @@
           if (!message) { error.textContent = 'Write a reply before sending.'; error.hidden = false; return; }
           btn.disabled = true; btn.textContent = 'Sending…';
           api('reply', { reference: currentReference, message: message }).then(function () { detailView(currentReference); })
-            .catch(function (e) { error.textContent = e.message; error.hidden = false; btn.disabled = false; btn.textContent = 'Send reply'; });
+            .catch(function (e) {
+              if (/verify your email|session has expired/i.test(e.message || '')) { verified = false; verifyView(e.message); return; }
+              error.textContent = e.message; error.hidden = false; btn.disabled = false; btn.textContent = 'Send reply';
+            });
         });
-      }).catch(function (error) { shell('<section class="rq-panel"><button class="link" type="button" id="rq-back">' + ic('arrow-left') + ' All requests</button><p class="ferr">' + esc(error.message) + '</p></section>'); document.getElementById('rq-back').addEventListener('click', listView); });
+      }).catch(function (error) {
+        if (/verify your email|session has expired/i.test(error.message || '')) { verified = false; verifyView(error.message); return; }
+        shell('<section class="rq-panel"><button class="link" type="button" id="rq-back">' + ic('arrow-left') + ' All requests</button><p class="ferr">' + esc(error.message) + '</p></section>');
+        document.getElementById('rq-back').addEventListener('click', listView);
+      });
     }
     api('list', {}).then(function (data) {
       verified = true; tickets = Array.isArray(data.tickets) ? data.tickets : []; listView();
