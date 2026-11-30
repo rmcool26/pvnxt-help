@@ -12,7 +12,7 @@ Built on the terranxt.com design system: `css/styles.css` is copied unchanged fr
 | Portal | `portal.html?p=studio#design` | One portal's guides in a topic accordion |
 | Guide | `article.html?a=studio-roof-analysis` | Steps with screenshots, guide list, sticky "In this guide", next guide |
 | Search | `search.html?q=roof&p=studio` | One list with portal chips, "Show more", "Ask support about …" |
-| Contact | `contact.html?portal=go&topic=...` | Form with guide suggestions + WhatsApp/email; sends via the visitor's email app |
+| Contact | `contact.html?portal=go&topic=...` | Guest request form with guide suggestions; creates a ticket through the server-side support API |
 | Videos | `videos.html#v-studio` or `#go` | Player + playlist; "Coming soon" opens the written guide until a YouTube id is added |
 | Status | `status.html` | Summary banner + one row per portal, "Report a problem" |
 | Sign in | `signin.html` | Existing accounts only: email first, portal detected, password or code, Google/Microsoft/Apple |
@@ -55,7 +55,7 @@ Until the pvNXT account API is connected, four test emails are recognised (`stud
 The chat button (every page except Contact and Sign in) answers from the guides.
 - **Live AI answers:** `api/chat.js` is a Vercel function. In Vercel → Settings → Environment Variables add `ANTHROPIC_API_KEY` (and optionally `CHAT_MODEL`, default `claude-haiku-5-5`). It finds the 4 closest guides in `js/data.js` and the model answers only from them, in the visitor's language, with links to the guides. Basic per-minute rate limit included; add a stronger one (e.g. Vercel KV) before heavy use.
 - **Without a key** (or if the API fails) it falls back to a local answer: the best-matching guide's summary and first steps plus links.
-- Every answer offers WhatsApp, email and “Raise a request” (pre-filled with the question).
+- Every answer offers WhatsApp, email and “Raise a request” (pre-filled with the question and assistant response; the customer confirms the ticket form).
 
 ## Language
 
@@ -68,9 +68,10 @@ Static files, no build step. On Vercel: import the folder (or repo), framework "
 ## Next steps
 
 1. Pre-render guide pages at build time so search engines index each guide.
-2. Connect a helpdesk (Freshdesk, Zoho Desk or similar) for requests and replies.
-3. Replace demo sign-in with pvNXT SSO.
-4. Record the demo videos and add their YouTube IDs.
+2. Deploy the Frappe Helpdesk v16 backend and companion `pvnxt_support` app to staging; configure the Vercel support environment variables.
+3. Configure the support mailbox and (when Meta credentials are ready) the official Frappe WhatsApp app.
+4. Replace demo sign-in with pvNXT SSO.
+5. Record the demo videos and add their YouTube IDs.
 
 ### Fixes 31 Oct 2026 (evening)
 - Home search results now drop over the portal tiles (the hero no longer clips them) and scroll inside the box on short screens.
@@ -91,3 +92,17 @@ The guest ticketing integration is being developed on `feature/pvnxt-ticketing-f
 - Configure the Frappe URL and least-privilege API credentials as Vercel environment variables. Never commit credentials.
 
 See the implementation document for the guest-session security requirements, deployment checklist and channel rollout.
+
+
+## Ticket management implementation
+
+The guest-first PVNXT support integration is being developed on
+`feature/pvnxt-ticketing-foundation`. See
+[docs/TICKETING_IMPLEMENTATION.md](docs/TICKETING_IMPLEMENTATION.md) for the
+staging deployment, channel setup, API contract and security gates.
+
+The companion Frappe app is under `frappe_app/pvnxt_support`. The Vercel ticket
+form stays disabled until the Frappe backend is installed and these Vercel
+environment variables are configured: `PVNXT_SUPPORT_API_URL`,
+`PVNXT_SUPPORT_API_KEY`, `PVNXT_SUPPORT_API_SECRET` and
+`PVNXT_HELP_ALLOWED_ORIGINS`.
