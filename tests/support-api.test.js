@@ -42,17 +42,31 @@ const ticket = {
 };
 
 async function run() {
-  const savedEnv = {
-    NODE_ENV: process.env.NODE_ENV,
-    PVNXT_SUPPORT_API_URL: process.env.PVNXT_SUPPORT_API_URL,
-    PVNXT_SUPPORT_API_KEY: process.env.PVNXT_SUPPORT_API_KEY,
-    PVNXT_SUPPORT_API_SECRET: process.env.PVNXT_SUPPORT_API_SECRET
-  };
+  const envNames = [
+    'NODE_ENV',
+    'PVNXT_SUPPORT_API_URL',
+    'PVNXT_SUPPORT_API_KEY',
+    'PVNXT_SUPPORT_API_SECRET'
+  ];
+  const savedEnv = Object.fromEntries(envNames.map((key) => [key, process.env[key]]));
   const originalFetch = global.fetch;
+  let forwarded = null;
+
   process.env.NODE_ENV = 'test';
   process.env.PVNXT_SUPPORT_API_URL = 'https://desk.pvnxt.com';
   process.env.PVNXT_SUPPORT_API_KEY = 'test-key';
   process.env.PVNXT_SUPPORT_API_SECRET = 'test-secret';
+  global.fetch = async (url, options) => {
+    forwarded = { url, options };
+    const payload = JSON.parse(options.body);
+    if (url.endsWith('verify_access_code')) {
+      return { ok: true, status: 200, json: async () => ({ message: { guest_session: 'opaque-test-session', tickets: [] } }) };
+    }
+    if (url.endsWith('get_ticket')) {
+      return { ok: true, status: 200, json: async () => ({ message: { ticket: { reference: payload.reference } } }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ message: { reference: 'PV-2026-A1B2C3D4E5', created: true } }) };
+  };
 
   try {
     let res = response();
@@ -65,30 +79,16 @@ async function run() {
 
     res = response();
     await support(request('create', Object.assign({}, ticket, { source_channel: 'whatsapp' })), res);
-    assert.equal(res.statusCode, 200, 'public create must accept a valid web ticket');
-
-    // Confirm the source channel is determined by the public API, not supplied by
-    // an untrusted browser. It must always be recorded as web.
-    let forwarded;
-    global.fetch = async (url, options) => {
-      forwarded = { url, options };
-      return { ok: true, status: 200, json: async () => ({ message: { reference: 'PV-2026-00001', created: true } }) };
-    };
-    res = response();
-    await support(request('create', Object.assign({}, ticket, { source_channel: 'whatsapp' })), res);
-    assert.equal(res.statusCode, 200);
-    assert.equal(res.body.reference, 'PV-2026-00001');
+    assert.equal(res.statusCode, 200, 'a valid guest web ticket must be forwarded');
+    assert.equal(res.body.reference, 'PV-2026-A1B2C3D4E5');
     assert.match(forwarded.options.headers.Authorization, /^token test-key:test-secret$/);
-    assert.equal(JSON.parse(forwarded.options.body).source_channel, 'web');
+    assert.equal(JSON.parse(forwarded.options.body).source_channel, 'web', 'browser must not spoof source channel');
+    assert.equal(forwarded.options.redirect, 'error', 'upstream redirects must not be followed');
 
     res = response();
     await support(request('list'), res);
     assert.equal(res.statusCode, 401, 'ticket list must require a guest session');
 
-    global.fetch = async () => ({
-      ok: true, status: 200,
-      json: async () => ({ message: { guest_session: 'opaque-test-session', tickets: [] } })
-    });
     res = response();
     await support(request('verify_code', { email: 'guest@example.com', code: '123456' }), res);
     assert.equal(res.statusCode, 200);
@@ -100,25 +100,31 @@ async function run() {
     assert.match(res.headers['set-cookie'], /Path=\/api\/support/);
 
     res = response();
-    await support(request('detail', { reference: 'PV-2026-00001' }, {
+    await support(request('detail', { reference: 'PV-2026-A1B2C3D4E5' }, {
       headers: { cookie: 'pvnxt_guest_session=opaque-test-session' }
     }), res);
     assert.equal(res.statusCode, 200);
+    assert.equal(res.body.ticket.reference, 'PV-2026-A1B2C3D4E5');
 
     res = response();
-    await support(request('create', Object.assign({}, ticket), {
+    await support(request('logout', {}, {
+      headers: { cookie: 'pvnxt_guest_session=opaque-test-session' }
+    }), res);
+    assert.equal(res.statusCode, 200);
+    assert.match(res.headers['set-cookie'], /Max-Age=0/);
+
+    res = response();
+    await support(request('create', ticket, {
       headers: { origin: 'https://evil.example' }
     }), res);
     assert.equal(res.statusCode, 403, 'unapproved origins must be rejected');
 
-    const originalUrl = process.env.PVNXT_SUPPORT_API_URL;
     delete process.env.PVNXT_SUPPORT_API_URL;
     res = response();
     await support(request('create', ticket), res);
     assert.equal(res.statusCode, 503, 'missing backend configuration must fail closed');
-    process.env.PVNXT_SUPPORT_API_URL = originalUrl;
 
-    process.stdout.write('PVNXT support API tests passed.\\n');
+    process.stdout.write('PVNXT support API tests passed.\n');
   } finally {
     global.fetch = originalFetch;
     for (const [key, value] of Object.entries(savedEnv)) {
