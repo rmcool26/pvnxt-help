@@ -1,0 +1,85 @@
+import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
+
+def _ensure_gateway_role():
+    role_name = "PVNXT Support Gateway"
+    if not frappe.db.exists("Role", role_name):
+        frappe.get_doc(
+            {
+                "doctype": "Role",
+                "role_name": role_name,
+                "desk_access": 0,
+            }
+        ).insert(ignore_permissions=True)
+
+
+def _ensure_ticket_fields():
+    fields = {
+        "HD Ticket": [
+            {
+                "fieldname": "pvnxt_portal",
+                "label": "PVNXT Portal",
+                "fieldtype": "Select",
+                "options": "Studio\nGo\nConnect\nSCADA\nAtlas\nArtha\nAccount & Security",
+                "insert_after": "ticket_type",
+                "in_list_view": 1,
+                "in_standard_filter": 1,
+                "reqd": 1,
+                "description": "PVNXT product portal associated with this request.",
+            },
+            {
+                "fieldname": "pvnxt_category",
+                "label": "PVNXT Category",
+                "fieldtype": "Select",
+                "options": "Login and access\nAccount\nProject\nTechnical issue\nPayment and billing\nInstallation\nPlant monitoring\nFeature request\nOther",
+                "insert_after": "pvnxt_portal",
+                "in_list_view": 1,
+                "in_standard_filter": 1,
+                "reqd": 1,
+            },
+            {
+                "fieldname": "pvnxt_issue_type",
+                "label": "PVNXT Issue Type",
+                "fieldtype": "Select",
+                "options": "Question\nBug\nIncident\nRequest",
+                "insert_after": "pvnxt_category",
+                "in_standard_filter": 1,
+            },
+            {
+                "fieldname": "pvnxt_source_channel",
+                "label": "PVNXT Source Channel",
+                "fieldtype": "Select",
+                "options": "Web\nEmail\nWhatsApp\nAI",
+                "insert_after": "pvnxt_issue_type",
+                "in_list_view": 1,
+                "in_standard_filter": 1,
+                "read_only": 1,
+            },
+            {
+                "fieldname": "pvnxt_project_reference",
+                "label": "PVNXT Project Reference",
+                "fieldtype": "Data",
+                "insert_after": "pvnxt_source_channel",
+                "in_standard_filter": 1,
+            },
+            {
+                "fieldname": "pvnxt_platform",
+                "label": "PVNXT Platform",
+                "fieldtype": "Select",
+                "options": "\nWeb browser\nAndroid\niOS\nNot sure",
+                "insert_after": "pvnxt_project_reference",
+            },
+        ]
+    }
+    create_custom_fields(fields, update=True)
+
+
+def after_install():
+    _ensure_gateway_role()
+    _ensure_ticket_fields()
+
+
+def after_migrate():
+    _ensure_gateway_role()
+    _ensure_ticket_fields()
