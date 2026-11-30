@@ -16,7 +16,8 @@ Built on the terranxt.com design system: `css/styles.css` is copied unchanged fr
 | Videos | `videos.html#v-studio` or `#go` | Player + playlist; "Coming soon" opens the written guide until a YouTube id is added |
 | Status | `status.html` | Summary banner + one row per portal, "Report a problem" |
 | Sign in | `signin.html` | Existing accounts only: email first, portal detected, password or code, Google/Microsoft/Apple |
-| My help | `my.html#requests`, `#saved`, `#progress` | Tabs: requests, saved guides, reading progress |
+| My help | `my.html#requests`, `#saved`, `#progress` | Tabs: signed-in reading progress and saved guides |
+| Guest request tracker | `requests.html` | Verify email by OTP, list support requests, view replies and respond |
 | 404 | `404.html` | Search, popular guides, "Report a broken link" |
 
 Portal ids: `atlas`, `studio`, `go`, `connect`, `scada`, `artha`, `account` (Account & billing). There is no `apps` portal any more.
@@ -76,3 +77,17 @@ Static files, no build step. On Vercel: import the folder (or repo), framework "
 - Hero dot pattern is visible again: slow drift plus a soft teal glow behind the search. Stops when "reduce motion" is on.
 - Back to top button is back: it stacks above "Ask us" on the same edge (web and mobile, flips for Arabic), drops into the corner on phones when "Ask us" steps away or on pages without it, and hides while the chat is open.
 - Mobile footer: two columns per row instead of four squeezed ones.
+
+
+## Ticket management integration (staging foundation)
+
+The guest ticketing integration is being developed on `feature/pvnxt-ticketing-foundation`. It preserves the existing knowledge base and adds a server-side Vercel gateway plus a guest request tracker.
+
+- Implementation notes and API contract: [docs/TICKETING_IMPLEMENTATION.md](docs/TICKETING_IMPLEMENTATION.md)
+- Guest API gateway: `api/support.js`
+- Guest request tracker page: `requests.html`
+- Ticket creation now submits to the backend gateway; when the backend environment is not configured, the form shows a setup error and does not pretend the ticket was created.
+- The companion `pvnxt_support` Frappe app must be installed on the self-hosted Helpdesk site before end-to-end ticket creation, email OTP, ticket listing, detail and reply can work.
+- Configure the Frappe URL and least-privilege API credentials as Vercel environment variables. Never commit credentials.
+
+See the implementation document for the guest-session security requirements, deployment checklist and channel rollout.
