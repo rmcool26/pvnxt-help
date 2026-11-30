@@ -10,7 +10,7 @@ import html
 import json
 import re
 import secrets
-from datetime import datetime
+import time
 
 import frappe
 from frappe import _
@@ -137,7 +137,7 @@ def _guest_email(session_token):
 def _new_ticket_reference():
     year = now_datetime().year
     for _ in range(10):
-        reference = "PV-{0}-{1}".format(year, secrets.token_hex(4).upper())
+        reference = "PV-{0}-{1}".format(year, secrets.token_hex(5).upper())
         if not frappe.db.exists("HD Ticket", {"pvnxt_public_reference": reference}):
             return reference
     frappe.throw(_("Could not allocate a ticket reference. Please retry."), frappe.ValidationError)
@@ -227,6 +227,7 @@ def create_ticket(
         "description": html.escape(description).replace("\n", "<br>"),
         "raised_by": email,
         "source": "Portal",
+        "via_customer_portal": 1,
         "ticket_type": default_type,
         "agent_group": team or None,
         "pvnxt_portal": PORTALS[portal],
@@ -243,6 +244,7 @@ def create_ticket(
     doc.insert(ignore_permissions=True)
 
     reference = _ticket_reference(doc)
+    confirmation_sent = False
     try:
         frappe.sendmail(
             recipients=[email],
@@ -261,10 +263,11 @@ def create_ticket(
             reference_doctype="HD Ticket",
             reference_name=doc.name,
         )
+        confirmation_sent = True
     except Exception:
         frappe.log_error(title="PVNXT ticket acknowledgement email failed", message=reference)
 
-    return {"reference": reference, "created": True, "verification_sent": False}
+    return {"reference": reference, "created": True, "confirmation_sent": confirmation_sent}
 
 
 @frappe.whitelist()
@@ -278,7 +281,7 @@ def request_access_code(email=None):
     # Keep the response identical whether this email owns tickets or not.
     if exists:
         code = "{0:06d}".format(secrets.randbelow(1000000))
-        data = {"digest": _code_digest(email, code), "attempts": 0}
+        data = {"digest": _code_digest(email, code), "attempts": 0, "expires_at": time.time() + OTP_TTL_SECONDS}
         _cache_set("pvnxt_support_otp:" + hashlib.sha256(email.encode("utf-8")).hexdigest(), data, OTP_TTL_SECONDS)
         try:
             frappe.sendmail(
@@ -310,12 +313,16 @@ def verify_access_code(email=None, code=None):
     record = _cache_get(key)
     if not record:
         frappe.throw(_("The code is invalid or has expired. Request a new code."), frappe.ValidationError)
+    if float(record.get("expires_at") or 0) <= time.time():
+        frappe.cache().delete_value(key)
+        frappe.throw(_("The code is invalid or has expired. Request a new code."), frappe.ValidationError)
     record["attempts"] = int(record.get("attempts", 0)) + 1
-    if record["attempts"] > MAX_OTP_ATTEMPTS:
+    if record["attempts"] >= MAX_OTP_ATTEMPTS:
         frappe.cache().delete_value(key)
         frappe.throw(_("Too many attempts. Request a new code."), frappe.ValidationError)
     if not secrets.compare_digest(record.get("digest", ""), _code_digest(email, code)):
-        _cache_set(key, record, OTP_TTL_SECONDS)
+        remaining = max(1, int(float(record.get("expires_at") or 0) - time.time()))
+        _cache_set(key, record, remaining)
         frappe.throw(_("The code is invalid or has expired."), frappe.ValidationError)
     frappe.cache().delete_value(key)
 
