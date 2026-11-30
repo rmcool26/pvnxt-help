@@ -107,7 +107,7 @@
 
   /* ---------- "Ask us" assistant: answers from the guides, then a person ---------- */
   function chatWidget() {
-    if (page === 'contact' || page === 'signin') return;
+    if (page === 'contact' || page === 'signin' || page === 'requests') return;
     var KEY = 'pvh_chat', log = [];
     try { log = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) { log = []; }
     function save() { try { sessionStorage.setItem(KEY, JSON.stringify(log.slice(-20))); } catch (e) { } }
