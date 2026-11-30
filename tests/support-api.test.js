@@ -82,8 +82,17 @@ async function run() {
     assert.equal(res.statusCode, 200, 'a valid guest web ticket must be forwarded');
     assert.equal(res.body.reference, 'PV-2026-A1B2C3D4E5');
     assert.match(forwarded.options.headers.Authorization, /^token test-key:test-secret$/);
-    assert.equal(JSON.parse(forwarded.options.body).source_channel, 'web', 'browser must not spoof source channel');
+    assert.equal(JSON.parse(forwarded.options.body).source_channel, 'web', 'unknown browser channels must default to web');
     assert.equal(forwarded.options.redirect, 'error', 'upstream redirects must not be followed');
+
+    res = response();
+    await support(request('create', Object.assign({}, ticket, { source_channel: 'ai' })), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(JSON.parse(forwarded.options.body).source_channel, 'ai', 'confirmed AI handoff must be attributed to AI');
+    res = response();
+    await support(request('create', Object.assign({}, ticket, { source_channel: 'whatsapp' })), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(JSON.parse(forwarded.options.body).source_channel, 'web', 'browser cannot spoof the trusted WhatsApp channel');
 
     res = response();
     await support(request('list'), res);
