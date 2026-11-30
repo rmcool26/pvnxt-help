@@ -635,6 +635,7 @@
       + '<option value="login_access">Login and access</option><option value="account">Account</option><option value="project">Project</option><option value="technical">Technical issue</option><option value="payment">Payment and billing</option><option value="installation">Installation</option><option value="plant_monitoring">Plant monitoring</option><option value="feature_request">Feature request</option><option value="other">Other</option></select></label>'
       + '<label>Issue type<select name="issue_type" required><option value="">Choose issue type</option><option value="question">Question</option><option value="bug">Something is not working</option><option value="incident">Service incident</option><option value="request">Request</option></select></label></div>'
       + '<label>Subject<input name="subject" required maxlength="160" placeholder="Briefly describe the issue" value="' + esc(topic) + '"></label>'
+      + '<div class="hint-arts" id="ha" hidden aria-live="polite"></div>'
       + '<label>What happened?<textarea name="description" rows="5" required maxlength="5000" placeholder="What were you trying to do, what did you expect, and what happened instead?"></textarea></label>'
       + '<div class="two"><label>Project reference <span class="rq-opt">Optional</span><input name="project_reference" maxlength="100" placeholder="Project or plant ID"></label>'
       + '<label>Device <span class="rq-opt">Optional</span><select name="platform"><option value="">Choose a device</option><option value="web">Web browser</option><option value="android">Android</option><option value="ios">iOS</option><option value="unknown">Not sure</option></select></label></div>'
@@ -651,35 +652,36 @@
       + '</aside></div></div>'
     );
     var f = document.getElementById('rq'), ha = document.getElementById('ha');
+    function field(name) { return f.elements.namedItem(name); }
     function hints() {
       if (!ha) return;
-      var pid = f.portal.value, t = f.subject.value;
+      var pid = field('portal').value, t = field('subject').value;
       var r = t.trim() ? search(t, pid || 'all').a.slice(0, 3) : (pid ? inPortal(pid).slice(0, 3) : []);
       if (!r.length) { ha.hidden = true; return; }
       ha.innerHTML = '<b>These guides might answer it:</b>' + r.map(function (a) { return '<a href="article.html?a=' + a.id + '" target="_blank">' + ic('file-text') + esc(a.title) + '</a>'; }).join('');
       ha.hidden = false; icons();
     }
-    f.portal.addEventListener('change', hints);
-    f.subject.addEventListener('input', hints);
+    field('portal').addEventListener('change', hints);
+    field('subject').addEventListener('input', hints);
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var err = document.getElementById('ferr'), bad = [];
       ['name', 'email', 'portal', 'category', 'issue_type', 'subject', 'description'].forEach(function (k) {
-        var el = f.elements[k], v = el.value.trim();
+        var el = field(k), v = el.value.trim();
         var ok = !!v && (k !== 'email' || /^\S+@\S+\.\S+$/.test(v));
         el.setAttribute('aria-invalid', ok ? 'false' : 'true');
         if (!ok) bad.push(el);
       });
       if (bad.length) { err.textContent = 'Please check the highlighted fields.'; err.hidden = false; bad[0].focus(); return; }
-      if (f.website.value) return;
+      if (field('website').value) return;
       err.hidden = true;
       var btn = document.getElementById('rq-send'), old = btn.innerHTML;
       btn.disabled = true; btn.textContent = 'Sending request…';
       var d = {
-        name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(),
-        portal: f.portal.value, category: f.category.value, issue_type: f.issue_type.value,
-        subject: f.subject.value.trim(), description: f.description.value.trim(),
-        project_reference: f.project_reference.value.trim(), platform: f.platform.value,
+        name: field('name').value.trim(), email: field('email').value.trim(), phone: field('phone').value.trim(),
+        portal: field('portal').value, category: field('category').value, issue_type: field('issue_type').value,
+        subject: field('subject').value.trim(), description: field('description').value.trim(),
+        project_reference: field('project_reference').value.trim(), platform: field('platform').value,
         source_channel: 'web', source_page: location.pathname + location.search
       };
       fetch('/api/support', {
@@ -772,7 +774,7 @@
         + '<p class="rq-muted" id="rq-code-note">The code expires after a short time. Check your inbox and spam folder.</p>'
         + '<p class="ferr" id="rq-code-error" role="alert" hidden></p><div class="ct-send"><button class="btn" type="submit">Verify and view requests</button><button class="link" type="button" id="rq-resend">Send another code</button></div></form></section>');
       var emailForm = document.getElementById('rq-email-form'), codeForm = document.getElementById('rq-code-form');
-      var emailField = emailForm.elements.email, codeEmail = '';
+      var emailField = emailForm.elements.namedItem('email'), codeEmail = '';
       try { emailField.value = sessionStorage.getItem('pvnxt_ticket_email') || ''; } catch (_) {}
       emailForm.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -783,14 +785,14 @@
           try { sessionStorage.setItem('pvnxt_ticket_email', email); } catch (_) {}
           codeForm.hidden = false;
           document.getElementById('rq-code-note').textContent = data.message || 'If requests exist for this address, a verification code has been sent.';
-          codeForm.elements.code.focus();
+          codeForm.elements.namedItem('code').focus();
         }).catch(function (error) {
           document.getElementById('rq-track-error').textContent = error.message; document.getElementById('rq-track-error').hidden = false;
         }).finally(function () { btn.disabled = false; btn.textContent = 'Email me a code'; });
       });
       codeForm.addEventListener('submit', function (e) {
         e.preventDefault();
-        var code = codeForm.elements.code.value.trim(), error = document.getElementById('rq-code-error');
+        var code = codeForm.elements.namedItem('code').value.trim(), error = document.getElementById('rq-code-error');
         if (!/^\d{6}$/.test(code)) { error.textContent = 'Enter the six-digit code.'; error.hidden = false; codeForm.elements.code.focus(); return; }
         error.hidden = true;
         api('verify_code', { email: codeEmail, code: code }).then(function (data) {
@@ -807,7 +809,9 @@
         + (rows ? '<div class="rq-ticket-list">' + rows + '</div>' : '<div class="rq-empty"><b>No requests found</b><p>There are no support requests associated with this email address.</p><a class="btn" href="contact.html">Raise a request</a></div>')
         + '<p class="rq-muted">Ticket replies and status changes are shown here. Internal support notes are not visible.</p></section>');
       [].forEach.call(document.querySelectorAll('[data-ticket]'), function (b) { b.addEventListener('click', function () { detailView(b.dataset.ticket); }); });
-      document.getElementById('rq-change-email').addEventListener('click', function () { verified = false; verifyView(''); });
+      document.getElementById('rq-change-email').addEventListener('click', function () {
+        api('logout', {}).catch(function () {}).finally(function () { verified = false; tickets = []; verifyView(''); });
+      });
     }
     function detailView(reference) {
       currentReference = reference;
@@ -837,7 +841,10 @@
     }
     api('list', {}).then(function (data) {
       verified = true; tickets = Array.isArray(data.tickets) ? data.tickets : []; listView();
-    }).catch(function () { verifyView(''); });
+    }).catch(function (error) {
+      if (/verify your email|session has expired/i.test(error.message || '')) verifyView('');
+      else shell('<section class="rq-panel"><h2>Requests are temporarily unavailable</h2><p>' + esc(error.message || 'Please try again later.') + '</p><a class="btn" href="contact.html">Contact support</a></section>');
+    });
   };
 
   R.signin = function () {
