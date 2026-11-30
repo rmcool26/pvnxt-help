@@ -82,7 +82,7 @@ function payloadFor(action, body, session) {
       description: clean(body.description, 5000),
       project_reference: clean(body.project_reference, 100),
       platform: clean(body.platform, 24),
-      source_channel: 'web', // public browser submissions cannot impersonate email/WhatsApp/AI
+      source_channel: body.source_channel === 'ai' ? 'ai' : 'web', // browser handoff can only identify web or AI
       source_page: clean(body.source_page, 300),
       website: clean(body.website, 200) // honeypot; must remain empty
     };
